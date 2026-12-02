@@ -2,6 +2,8 @@
 
 Read the referenced specification in full and treat it as the scope for this task.
 
+Reference: The EA 1.4.3 working copy is at `C:\Users\jbergstr\Documents\Dev\ea143`. Consult its code or other files as useful historical context; the specification and current 1.6.1 code define the target behavior, so do not copy old code wholesale.
+
 ## Before making changes
 
 1. Review the specification's quality against the current repository. SMTP host, port, TLS mode, authentication, sender identity, and secret-delivery requirements are deployment-specific. If the verified destination settings or safe configuration path are not available, ask for them in chat and stop before creating a branch or editing files.
@@ -11,7 +13,9 @@ Read the referenced specification in full and treat it as the scope for this tas
 
 ## Implement
 
-Enable SMTP only with the confirmed destination settings. Do not copy secrets or assume the old server details; preserve existing message formats, sender behavior, and per-recipient error handling. Add/update configuration documentation and a safe delivery/error check, update `CHANGELOG.md` under `[Unreleased]` if appropriate, and run the narrowest applicable checks.
+Enable SMTP only with the confirmed destination settings. Do not copy secrets or assume the old server details; preserve existing message formats, sender behavior, and per-recipient error handling. Update configuration documentation and perform available non-test source/configuration checks; update `CHANGELOG.md` under `[Unreleased]` if appropriate.
+
+Do not create unit tests or attempt to run test harnesses or test suites. This workstation has no PHP runtime or application database. Limit local verification to available non-test checks (such as source review, static analysis, linting, or asset builds where applicable), and state that end-to-end behavior still needs validation in a staging environment.
 
 ## Independent review and completion
 
