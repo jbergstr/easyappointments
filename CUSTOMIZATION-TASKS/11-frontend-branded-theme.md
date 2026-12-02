@@ -13,10 +13,12 @@ Reference: The EA 1.4.3 working copy is at `C:\Users\jbergstr\Documents\Dev\ea14
 
 ## Implement
 
-Implement only this specification in the current target architecture. Use the existing SCSS/build pipeline, preserve accessibility and dynamic company styling, and do not copy old files wholesale. Update directly related documentation, rebuild and include generated CSS as required, and update `CHANGELOG.md` under `[Unreleased]` for user-facing behavior. Run available non-test build checks as appropriate.
+Implement only this specification in the current target architecture; preserve accessibility and dynamic company styling, and do not copy old files wholesale. Update directly related documentation and `CHANGELOG.md` under `[Unreleased]` for user-facing behavior.
 
-Do not create unit tests or attempt to run test harnesses or test suites. This workstation has no PHP runtime or application database. Limit local verification to available non-test checks (such as source review, static analysis, linting, or asset builds where applicable), and state that end-to-end behavior still needs validation in a staging environment.
+Do not create unit tests or attempt to run test suites/harnesses. Do not invoke NPM, Node.js, other package managers or runtimes, or linters; do not install them or check whether they are available. Do not build or compile anything. No PHP runtime, application database, or applicable build tools are available here. Use code review only for local verification; note that end-to-end testing remains for staging.
+
+Asset editing rules: If CSS changes are needed, edit only the appropriate non-minified `.css` file; minified assets are disabled. Do not read or edit SCSS files requiring compilation. If JavaScript changes are needed, edit only the appropriate non-minified `.js` file; minified assets are disabled. Do not edit minified assets.
 
 ## Independent review and completion
 
-After implementation and validation, perform a separate, independent review of the complete diff against the specification, including responsive behavior, accessibility, asset paths, generated output, and regressions. If the review finds any problem, report the findings in chat and wait for instructions; do not fix further or commit. If the review finds no problems, stage only this task's changes and commit them to `feature/11-frontend-branded-theme` using the configured Git identity and a conventional commit message. Do not push unless asked.
+After implementation, perform a separate, independent review of the complete diff against the specification, including responsive behavior, accessibility, asset paths, directly edited non-minified CSS, and regressions.

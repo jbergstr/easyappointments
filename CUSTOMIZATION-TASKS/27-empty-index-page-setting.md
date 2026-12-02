@@ -13,9 +13,11 @@ Reference: The EA 1.4.3 working copy is at `C:\Users\jbergstr\Documents\Dev\ea14
 
 ## Implement
 
-Implement only the `index_page` configuration change. Do not invent or alter web-server rewrite rules; preserve `base_url`, API routes, and subdirectory behavior. Update relevant configuration documentation and `CHANGELOG.md` under `[Unreleased]` if appropriate, then perform available non-test configuration/source checks.
+Implement only the `index_page` configuration change. Do not invent or alter web-server rewrite rules; preserve `base_url`, API routes, and subdirectory behavior. Update relevant configuration documentation and `CHANGELOG.md` under `[Unreleased]` if appropriate.
 
-Do not create unit tests or attempt to run test harnesses or test suites. This workstation has no PHP runtime or application database. Limit local verification to available non-test checks (such as source review, static analysis, linting, or asset builds where applicable), and state that end-to-end behavior still needs validation in a staging environment.
+Do not create unit tests or attempt to run test suites/harnesses. Do not invoke NPM, Node.js, other package managers or runtimes, or linters; do not install them or check whether they are available. Do not build or compile anything. No PHP runtime, application database, or applicable build tools are available here. Use code review only for local verification; note that end-to-end testing remains for staging.
+
+Asset editing rules: If CSS changes are needed, edit only the appropriate non-minified `.css` file; minified assets are disabled. Do not read or edit SCSS files requiring compilation. If JavaScript changes are needed, edit only the appropriate non-minified `.js` file; minified assets are disabled. Do not edit minified assets.
 
 ## Independent review and completion
 

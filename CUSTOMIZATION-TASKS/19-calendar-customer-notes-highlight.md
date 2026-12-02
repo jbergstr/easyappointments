@@ -13,9 +13,11 @@ Reference: The EA 1.4.3 working copy is at `C:\Users\jbergstr\Documents\Dev\ea14
 
 ## Implement
 
-Implement only this styling specification in the target SCSS/build pipeline. Coordinate with issue 16/18 behavior without duplicating unrelated event or popover logic. Rebuild generated CSS and update `CHANGELOG.md` under `[Unreleased]` if the visual change is user-facing, then run available non-test build/check commands as appropriate.
+Implement only this styling specification by editing the appropriate non-minified CSS asset. Coordinate with issue 16/18 behavior without duplicating unrelated event or popover logic. Update `CHANGELOG.md` under `[Unreleased]` if the visual change is user-facing.
 
-Do not create unit tests or attempt to run test harnesses or test suites. This workstation has no PHP runtime or application database. Limit local verification to available non-test checks (such as source review, static analysis, linting, or asset builds where applicable), and state that end-to-end behavior still needs validation in a staging environment.
+Do not create unit tests or attempt to run test suites/harnesses. Do not invoke NPM, Node.js, other package managers or runtimes, or linters; do not install them or check whether they are available. Do not build or compile anything. No PHP runtime, application database, or applicable build tools are available here. Use code review only for local verification; note that end-to-end testing remains for staging.
+
+Asset editing rules: If CSS changes are needed, edit only the appropriate non-minified `.css` file; minified assets are disabled. Do not read or edit SCSS files requiring compilation. If JavaScript changes are needed, edit only the appropriate non-minified `.js` file; minified assets are disabled. Do not edit minified assets.
 
 ## Independent review and completion
 
