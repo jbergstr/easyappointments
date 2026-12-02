@@ -46,11 +46,11 @@ These files are implementation-ready specifications for the non-upstream custom 
 - The Swedish `appointment_link_title` already has the desired punctuation in 1.6.1, so it is intentionally omitted from the translation issue.
 - Keep current target email delivery isolation and error handling per recipient. The old `Send() === false`/`RuntimeException` implementation is not portable to the target mail service and is not specified for reintroduction.
 - Recipient deduplication is intentionally limited to the source rule: skip an admin email only when its stored address exactly matches the provider's. Do not deduplicate across other role pairs.
-- Keep target ICS UID/CalDAV UID selection and `SEQUENCE` generation. Specification 24 requires verifying the target's serialized `DTSTART`/`DTEND` before changing timezone construction; PR `alextselegidis/easyappointments#1626` is about CalDAV import parsing, not ICS export. Port the old PHP-default-timezone override only if a 1.6.1 ICS export shift is reproduced.
+- Keep target ICS UID/CalDAV UID selection and `SEQUENCE` generation. Specification 24 ports the source's PHP-default-timezone appointment-time correction; PR `alextselegidis/easyappointments#1626` changes CalDAV import parsing only and does not correct ICS export.
 
 ## Explicit behavior changes and implementation dependencies
 
-- Specification 21 intentionally records the source's PHP-default-timezone advance-booking comparison. Specification 24 does not assume the 1.4.3 ICS timezone change is still needed: the target currently uses provider-timezone `DateTime` values and UTC serialization, so a change is conditional on a failing serialized-output regression test.
+- Specifications 21 and 24 port the source's PHP-default-timezone comparisons: availability advance-booking logic and ICS appointment-time construction. Specification 24 retains provider timezone metadata and requires regression coverage of the serialized ICS output.
 - The marketing preference requires a `users.allow_marketing` schema column plus API/model persistence; a checkbox alone is insufficient. The next migration number on the reviewed target is `070`.
 - Branding assets, support/privacy copy, home URL, and SMTP endpoint are installation-specific. Use the actual source assets/copy when still desired, and confirm destination SMTP settings rather than embedding guessed credentials or copying secrets.
 - SCSS changes must use the target build pipeline and commit generated CSS as required by the repository. No application code has been changed as part of these specifications.
