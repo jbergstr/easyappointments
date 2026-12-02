@@ -11,7 +11,11 @@
 <div id="frame-footer" class="p-3 text-center border-top">
     <small class="d-block d-md-flex">
         <span class="footer-powered-by small d-block w-100 w-md-50 text-center text-md-start p-1 pe-md-0">
-            Powered By
+            Copyright © Proud Optiikka 2023 |
+            <a href="https://www.proudoptiikka.fi/tietosuojaseloste" target="_blank" rel="noopener noreferrer">
+                Tietosuojaseloste
+            </a>
+            Powered By&nbsp;
             <a href="https://easyappointments.org" target="_blank">Easy!Appointments</a>
 
             <?php if (!empty($legal_notice_url)): ?>

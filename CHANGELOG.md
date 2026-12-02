@@ -9,6 +9,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 - Added per-customization implementation specifications for porting the EA 1.4.3 changes to 1.6.1
 - Added task prompts for implementing each customization specification
+- Restored Proud Optiikka branding, booking help and privacy details on the public booking page
 - Clarified local verification limits and the EA 1.4.3 reference in customization task prompts
 
 ## [1.6.1] - 2026-10-12

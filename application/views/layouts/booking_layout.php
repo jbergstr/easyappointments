@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
     <meta name="theme-color" content="#35A768">
     <meta name="google" content="notranslate">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
 
     <meta property="og:title" content="<?= lang('page_title') . ' ' . e(vars('company_name')) ?> | Easy!Appointments"/>
     <meta property="og:description" content="Book Your Appointment With A Few Clicks"/>
@@ -17,8 +20,9 @@
 
     <title><?= lang('page_title') . ' ' . e(vars('company_name')) ?> | Easy!Appointments</title>
 
-    <link rel="icon" type="image/x-icon" href="<?= asset_url('assets/img/favicon.ico') ?>">
-    <link rel="icon" sizes="192x192" href="<?= asset_url('assets/img/logo.png') ?>">
+    <link rel="icon" type="image/x-icon" href="<?= asset_url('assets/img/favicon_proud.ico') ?>">
+    <link rel="icon" sizes="80x80" href="<?= asset_url('assets/img/logo_80.png') ?>">
+    <link rel="icon" sizes="256x256" href="<?= asset_url('assets/img/logo_256.png') ?>">
 
     <link rel="stylesheet" type="text/css" href="<?= asset_url('assets/vendor/cookieconsent/cookieconsent.min.css') ?>">
     <link rel="stylesheet" type="text/css" href="<?= asset_url('assets/vendor/flatpickr/flatpickr.min.css') ?>">
@@ -47,7 +51,7 @@
             <?php slot('content'); ?>
 
             <?php component('booking_footer', [
-                'display_login_button' => vars('display_login_button'),
+                'display_login_button' => false,
                 'legal_notice_url' => vars('legal_notice_url'),
                 'imprint_url' => vars('imprint_url'),
             ]); ?>
