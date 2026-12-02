@@ -13,6 +13,10 @@ developers to maintain and readjust their custom modifications on the main proje
 - Added duration-sorted service cards and duration/campaign links for selecting services on the public booking page
 - Clarified local verification limits and the EA 1.4.3 reference in customization task prompts
 
+### Changed
+
+- Application assets now use readable JavaScript and CSS with per-file cache-busting versions
+
 ## [1.6.1] - 2026-10-12
 
 ### Added
