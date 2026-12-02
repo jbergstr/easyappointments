@@ -8,6 +8,7 @@ developers to maintain and readjust their custom modifications on the main proje
 ### Added
 
 - Added per-customization implementation specifications for porting the EA 1.4.3 changes to 1.6.1
+- Added task prompts for implementing each customization specification
 
 ## [1.6.1] - 2026-10-12
 
