@@ -51,6 +51,6 @@ These files are implementation-ready specifications for the non-upstream custom 
 ## Explicit behavior changes and implementation dependencies
 
 - Specifications 21 and 24 port the source's PHP-default-timezone comparisons: availability advance-booking logic and ICS appointment-time construction. Specification 24 retains provider timezone metadata and requires regression coverage of the serialized ICS output.
-- The marketing preference requires a `users.allow_marketing` schema column plus API/model persistence; a checkbox alone is insufficient. The next migration number on the reviewed target is `070`.
+- The 1.6.1 upstream source lacks `allow_marketing`, but the customized schema has `users.allow_marketing` since the 1.2.0 line. Reuse that column and preserve its values; do not add migration 070. The 1.6.1 model/API and form bindings still need to persist it.
 - Branding assets, support/privacy copy, home URL, and SMTP endpoint are installation-specific. Use the actual source assets/copy when still desired, and confirm destination SMTP settings rather than embedding guessed credentials or copying secrets.
 - SCSS changes must use the target build pipeline and commit generated CSS as required by the repository. No application code has been changed as part of these specifications.
