@@ -11,7 +11,7 @@ Port the custom admin/provider duplicate suppression and notification decision l
 
 ## Required behavior
 
-1. For appointment-saved and appointment-deleted notifications, skip the admin email when that admin's normalized email address equals the appointment provider's email address. Normalize by trimming and comparing case-insensitively. Continue sending the provider notification; continue sending to other eligible admins.
+1. For appointment-saved and appointment-deleted notifications, skip an admin notification only when the admin's stored email exactly equals the appointment provider's stored email, matching the 1.4.3 rule. Continue sending the provider notification and other eligible admin notifications. Do not normalize addresses or deduplicate any other role pair (customer/provider, secretary/provider, admin/customer, or admin/admin).
 2. Add debug-level log entries for recipient send/skip decisions, including notification type, recipient role, and a non-sensitive reason (for example, provider/admin duplicate, recipient opted out, or secretary not assigned). Do not log email addresses, appointment/customer contents, secrets, or full message bodies.
 3. Preserve existing customer opt-out, provider/secretary assignment, authorization, delivery order, and per-recipient exception handling. A failure for one recipient must not prevent other eligible recipients from being processed.
 4. Do not add or honor the old calendar `allow_notification` checkbox/request gate. Keep the 1.6.1 native yes/no prompts for creation, update, and deletion as the sole user choice for the notification fan-out.

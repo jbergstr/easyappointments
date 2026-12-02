@@ -45,6 +45,7 @@ These files are implementation-ready specifications for the non-upstream custom 
 - Preserve multi-date working-plan exceptions and update-in-place behavior (#1958); the native-input specification must not restore the older single-date model.
 - The Swedish `appointment_link_title` already has the desired punctuation in 1.6.1, so it is intentionally omitted from the translation issue.
 - Keep current target email delivery isolation and error handling per recipient. The old `Send() === false`/`RuntimeException` implementation is not portable to the target mail service and is not specified for reintroduction.
+- Recipient deduplication is intentionally limited to the source rule: skip an admin email only when its stored address exactly matches the provider's. Do not deduplicate across other role pairs.
 - Keep target ICS UID/CalDAV UID selection and `SEQUENCE` generation. Specification 24 changes only the source customization's appointment-time interpretation and listed ICS details; it does not replace the target ICS implementation wholesale.
 
 ## Explicit behavior changes and implementation dependencies
