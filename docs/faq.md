@@ -67,6 +67,14 @@ Using the wrong URL causes a browser security error that blocks the booking page
 
 By default, available appointment times are shown every **15 minutes** (e.g. 9:00, 9:15, 9:30…). You can change this from the backend service settings by editing the **Slot Interval (Minutes)** field.
 
+## How Can I Link to a Specific Booking Service?
+
+Add `d=<minutes>` to the booking page URL to preselect a visible service by duration, for example `?d=60`. The duration must match exactly one visible service.
+
+For a service hidden from the cards, use `campaign=<location>` or `c=<location>`. The service must belong to a category whose name starts with `!`, and its location must match exactly one such service. A non-empty `campaign` value takes precedence; `c` is used when `campaign` is empty.
+
+If a parameter has no match or multiple matches, it does not select a service. If `d` and a campaign parameter each match a different service, neither is preselected. Existing `date=YYYY-MM-DD` links can be combined with these parameters.
+
 ## I'm Getting a Timezone Warning
 
 If you see an error like `DateTime::__construct(): It is not safe to rely on the system's timezone settings...`, it means PHP doesn't have a timezone set.

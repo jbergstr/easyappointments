@@ -24,17 +24,18 @@
  */
 function asset_url(string $uri = '', ?string $protocol = null): string
 {
-    $debug = config('debug');
+    $cache_busting_nonce = (string) config('cache_busting_token');
+    $asset_path = FCPATH . ltrim($uri, '/\\');
 
-    $cache_busting_token = '?' . config('cache_busting_token');
+    if (is_file($asset_path)) {
+        $asset_modified_at = filemtime($asset_path);
 
-    if (str_contains(basename($uri), '.js') && !str_contains(basename($uri), '.min.js') && !$debug) {
-        $uri = str_replace('.js', '.min.js', $uri);
+        if ($asset_modified_at !== false) {
+            $cache_busting_nonce .= '-' . $asset_modified_at;
+        }
     }
 
-    if (str_contains(basename($uri), '.css') && !str_contains(basename($uri), '.min.css') && !$debug) {
-        $uri = str_replace('.css', '.min.css', $uri);
-    }
+    $query_separator = str_contains($uri, '?') ? '&' : '?';
 
-    return base_url($uri . $cache_busting_token, $protocol);
+    return base_url($uri . $query_separator . 'v=' . rawurlencode($cache_busting_nonce), $protocol);
 }

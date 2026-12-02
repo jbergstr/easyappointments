@@ -56,10 +56,15 @@ class General_settings extends EA_Controller
 
         $role_slug = session('role_slug');
 
-        $available_theme_files = glob(__DIR__ . '/../../assets/css/themes/*.min.css');
+        $available_theme_files = array_values(
+            array_filter(
+                glob(__DIR__ . '/../../assets/css/themes/*.css'),
+                static fn(string $file): bool => !str_ends_with($file, '.min.css'),
+            ),
+        );
 
         $available_themes = array_map(function ($available_theme_file) {
-            return str_replace('.min.css', '', basename($available_theme_file));
+            return str_replace('.css', '', basename($available_theme_file));
         }, $available_theme_files);
 
         script_vars([
