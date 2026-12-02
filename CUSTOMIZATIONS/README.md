@@ -46,11 +46,11 @@ These files are implementation-ready specifications for the non-upstream custom 
 - The Swedish `appointment_link_title` already has the desired punctuation in 1.6.1, so it is intentionally omitted from the translation issue.
 - Keep current target email delivery isolation and error handling per recipient. The old `Send() === false`/`RuntimeException` implementation is not portable to the target mail service and is not specified for reintroduction.
 - Recipient deduplication is intentionally limited to the source rule: skip an admin email only when its stored address exactly matches the provider's. Do not deduplicate across other role pairs.
-- Keep target ICS UID/CalDAV UID selection and `SEQUENCE` generation. Specification 24 changes only the source customization's appointment-time interpretation and listed ICS details; it does not replace the target ICS implementation wholesale.
+- Keep target ICS UID/CalDAV UID selection and `SEQUENCE` generation. Specification 24 treats the default-timezone `DateTime` change as the 1.4.3 ICS time-shift correction, requires a serialized-output regression test, and keeps the separate 60-minute alarm adjustment distinct; it does not replace the target ICS implementation wholesale.
 
 ## Explicit behavior changes and implementation dependencies
 
-- Specifications 21 and 24 intentionally record the source customization's use of the PHP default timezone for the advance-booking comparison and the appointment ICS `DateTime` construction. These differ from 1.6.1's provider-timezone behavior. Tests must make that difference visible; do not silently substitute provider-timezone behavior while implementing those issues.
+- Specification 21 intentionally records the source's PHP-default-timezone advance-booking comparison. Specification 24 records the 1.4.3 ICS time-shift correction: its regression test must prove that serialized appointment times do not shift when PHP default and provider timezones differ, while retaining provider calendar timezone metadata. Do not treat the ICS change as a request to display a different appointment time.
 - The marketing preference requires a `users.allow_marketing` schema column plus API/model persistence; a checkbox alone is insufficient. The next migration number on the reviewed target is `070`.
 - Branding assets, support/privacy copy, home URL, and SMTP endpoint are installation-specific. Use the actual source assets/copy when still desired, and confirm destination SMTP settings rather than embedding guessed credentials or copying secrets.
 - SCSS changes must use the target build pipeline and commit generated CSS as required by the repository. No application code has been changed as part of these specifications.
