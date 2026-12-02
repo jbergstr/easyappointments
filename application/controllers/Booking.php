@@ -192,7 +192,11 @@ class Booking extends EA_Controller
             $theme = preg_replace('/[^a-zA-Z0-9_\-]/', '', $theme);
         }
 
-        if (empty($theme) || !file_exists(__DIR__ . '/../../assets/css/themes/' . $theme . '.min.css')) {
+        if (
+            empty($theme) ||
+            str_ends_with((string) $theme, '.min') ||
+            !file_exists(__DIR__ . '/../../assets/css/themes/' . $theme . '.css')
+        ) {
             $theme = 'default';
         }
 

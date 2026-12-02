@@ -141,74 +141,71 @@ function vendor(done) {
 
     // bootstrap
     gulp.src([
-        'node_modules/bootstrap/dist/js/bootstrap.min.js',
-        'node_modules/bootstrap/dist/css/bootstrap.min.css',
+        'node_modules/bootstrap/dist/js/bootstrap.js',
+        'node_modules/bootstrap/dist/css/bootstrap.css',
     ]).pipe(gulp.dest('assets/vendor/bootstrap'));
 
     // @fortawesome-fontawesome-free
     gulp.src([
-        'node_modules/@fortawesome/fontawesome-free/js/fontawesome.min.js',
-        'node_modules/@fortawesome/fontawesome-free/js/solid.min.js',
-        'node_modules/@fortawesome/fontawesome-free/js/brands.min.js',
+        'node_modules/@fortawesome/fontawesome-free/js/fontawesome.js',
+        'node_modules/@fortawesome/fontawesome-free/js/solid.js',
+        'node_modules/@fortawesome/fontawesome-free/js/brands.js',
     ]).pipe(gulp.dest('assets/vendor/@fortawesome-fontawesome-free'));
 
     // cookieconsent
     gulp.src([
-        'node_modules/cookieconsent/build/cookieconsent.min.js',
-        'node_modules/cookieconsent/build/cookieconsent.min.css',
+        'node_modules/cookieconsent/build/cookieconsent.js',
+        'node_modules/cookieconsent/build/cookieconsent.css',
     ]).pipe(gulp.dest('assets/vendor/cookieconsent'));
 
     // fullcalendar
-    gulp.src(['node_modules/fullcalendar/index.global.min.js']).pipe(gulp.dest('assets/vendor/fullcalendar'));
+    gulp.src(['node_modules/fullcalendar/index.global.js']).pipe(gulp.dest('assets/vendor/fullcalendar'));
 
     // fullcalendar-moment
-    gulp.src(['node_modules/@fullcalendar/moment/index.global.min.js']).pipe(
+    gulp.src(['node_modules/@fullcalendar/moment/index.global.js']).pipe(
         gulp.dest('assets/vendor/fullcalendar-moment'),
     );
 
     // jquery
-    gulp.src(['node_modules/jquery/dist/jquery.min.js']).pipe(gulp.dest('assets/vendor/jquery'));
+    gulp.src(['node_modules/jquery/dist/jquery.js']).pipe(gulp.dest('assets/vendor/jquery'));
 
     // jquery-jeditable
-    gulp.src(['node_modules/jquery-jeditable/dist/jquery.jeditable.min.js']).pipe(
+    gulp.src(['node_modules/jquery-jeditable/dist/jquery.jeditable.js']).pipe(
         gulp.dest('assets/vendor/jquery-jeditable'),
     );
 
     // moment
-    gulp.src(['node_modules/moment/min/moment.min.js']).pipe(gulp.dest('assets/vendor/moment'));
+    gulp.src(['node_modules/moment/min/moment.js']).pipe(gulp.dest('assets/vendor/moment'));
 
     // moment-timezone
-    gulp.src(['node_modules/moment-timezone/builds/moment-timezone-with-data.min.js']).pipe(
+    gulp.src(['node_modules/moment-timezone/builds/moment-timezone-with-data.js']).pipe(
         gulp.dest('assets/vendor/moment-timezone'),
     );
 
     // @popperjs-core
-    gulp.src(['node_modules/@popperjs/core/dist/umd/popper.min.js']).pipe(gulp.dest('assets/vendor/@popperjs-core'));
+    gulp.src(['node_modules/@popperjs/core/dist/umd/popper.js']).pipe(gulp.dest('assets/vendor/@popperjs-core'));
 
     // select2
-    gulp.src(['node_modules/select2/dist/js/select2.min.js', 'node_modules/select2/dist/css/select2.min.css']).pipe(
+    gulp.src(['node_modules/select2/dist/js/select2.js', 'node_modules/select2/dist/css/select2.css']).pipe(
         gulp.dest('assets/vendor/select2'),
     );
 
     // tippy.js
-    gulp.src(['node_modules/tippy.js/dist/tippy-bundle.umd.min.js']).pipe(gulp.dest('assets/vendor/tippy.js'));
+    gulp.src(['node_modules/tippy.js/dist/tippy-bundle.umd.js']).pipe(gulp.dest('assets/vendor/tippy.js'));
 
     // trumbowyg
-    gulp.src(['node_modules/trumbowyg/dist/trumbowyg.min.js', 'node_modules/trumbowyg/dist/ui/trumbowyg.min.css']).pipe(
+    gulp.src(['node_modules/trumbowyg/dist/trumbowyg.js', 'node_modules/trumbowyg/dist/ui/trumbowyg.css']).pipe(
         gulp.dest('assets/vendor/trumbowyg'),
     );
 
     gulp.src(['node_modules/trumbowyg/dist/ui/icons.svg']).pipe(gulp.dest('assets/vendor/trumbowyg/ui'));
 
     // flatpickr
-    gulp.src(['node_modules/flatpickr/dist/flatpickr.min.js', 'node_modules/flatpickr/dist/flatpickr.min.css']).pipe(
+    gulp.src(['node_modules/flatpickr/dist/flatpickr.js', 'node_modules/flatpickr/dist/flatpickr.css']).pipe(
         gulp.dest('assets/vendor/flatpickr'),
     );
 
-    gulp.src(['node_modules/flatpickr/dist/themes/material_green.css'])
-        .pipe(css())
-        .pipe(rename({suffix: '.min'}))
-        .pipe(gulp.dest('assets/vendor/flatpickr'));
+    gulp.src(['node_modules/flatpickr/dist/themes/material_green.css']).pipe(gulp.dest('assets/vendor/flatpickr'));
 
     done();
 }
