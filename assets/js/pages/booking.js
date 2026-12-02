@@ -64,6 +64,63 @@ App.Pages.Booking = (function () {
         return previousDateTimeMoment.isAfter(nextDateTimeMoment) ? -1 : 1;
     }
 
+    function parseServiceDuration(value) {
+        if (typeof value !== 'string' || !/^\d+(?:\.\d+)?$/.test(value)) {
+            return null;
+        }
+
+        const duration = Number(value);
+
+        return Number.isFinite(duration) ? duration : null;
+    }
+
+    function getServiceIdFromQueryParams() {
+        const queryParams = new URLSearchParams(window.location.search);
+        const durationValues = queryParams.getAll('d');
+        const duration = durationValues.length === 1 ? parseServiceDuration(durationValues[0]) : null;
+        const campaignValues = queryParams.getAll('campaign');
+        const shortCampaignValues = queryParams.getAll('c');
+        let campaignLocation = null;
+
+        if (campaignValues.length === 1 && campaignValues[0] !== '') {
+            campaignLocation = campaignValues[0];
+        } else if (campaignValues.length === 0 || (campaignValues.length === 1 && campaignValues[0] === '')) {
+            if (shortCampaignValues.length === 1 && shortCampaignValues[0] !== '') {
+                campaignLocation = shortCampaignValues[0];
+            }
+        }
+
+        const durationMatches =
+            duration === null
+                ? []
+                : $('#booking-service-cards .booking-service-card')
+                      .toArray()
+                      .filter((serviceCard) => parseServiceDuration(serviceCard.dataset.duration) === duration);
+
+        const locationMatches =
+            campaignLocation === null
+                ? []
+                : $selectService
+                      .find('option')
+                      .toArray()
+                      .filter(
+                          (serviceOption) =>
+                              serviceOption.dataset.linkOnly === 'true' &&
+                              serviceOption.dataset.location === campaignLocation,
+                      );
+
+        const durationServiceId =
+            durationMatches.length === 1 ? (durationMatches[0].dataset.serviceId ?? null) : null;
+        const campaignServiceId =
+            locationMatches.length === 1 ? (locationMatches[0].dataset.serviceId ?? null) : null;
+
+        if (durationServiceId !== null && campaignServiceId !== null && durationServiceId !== campaignServiceId) {
+            return null;
+        }
+
+        return campaignServiceId ?? durationServiceId;
+    }
+
     /**
      * Initialize the module.
      */
@@ -182,7 +239,7 @@ App.Pages.Booking = (function () {
         if (serviceOptionCount === 2) {
             $selectService.find('option[value=""]').remove();
             const firstServiceId = $selectService.find('option:first').attr('value');
-            $selectService.val(firstServiceId).trigger('change');
+            $selectService.val(firstServiceId);
         }
 
         // If the manage mode is true, the appointment data should be loaded by default.
@@ -198,17 +255,33 @@ App.Pages.Booking = (function () {
         } else {
             // Check if a specific service was selected (via URL parameter).
             const selectedServiceId = App.Utils.Url.queryParam('service');
+            const selectedServiceExists = $selectService
+                .find('option')
+                .toArray()
+                .some((serviceOption) => serviceOption.value === selectedServiceId);
+            let selectedByCustomLink = false;
 
-            if (selectedServiceId && $selectService.find('option[value="' + selectedServiceId + '"]').length > 0) {
+            if (selectedServiceId && selectedServiceExists) {
                 $selectService.val(selectedServiceId);
+            } else {
+                const linkedServiceId = getServiceIdFromQueryParams();
+
+                if (linkedServiceId !== null) {
+                    $selectService.val(linkedServiceId);
+                    selectedByCustomLink = true;
+                }
             }
 
             $selectService.trigger('change'); // Load the available hours.
 
             // Check if a specific provider was selected.
             const selectedProviderId = App.Utils.Url.queryParam('provider');
+            const selectedProviderExists = $selectProvider
+                .find('option')
+                .toArray()
+                .some((providerOption) => providerOption.value === selectedProviderId);
 
-            if (selectedProviderId && $selectProvider.find('option[value="' + selectedProviderId + '"]').length === 0) {
+            if (selectedProviderId && !selectedProviderExists && !selectedByCustomLink) {
                 // Select a service of this provider in order to make the provider available in the select box.
                 for (const index in vars('available_providers')) {
                     const provider = vars('available_providers')[index];
@@ -219,11 +292,23 @@ App.Pages.Booking = (function () {
                 }
             }
 
-            if (selectedProviderId && $selectProvider.find('option[value="' + selectedProviderId + '"]').length > 0) {
+            const selectedProviderOptionExists = $selectProvider
+                .find('option')
+                .toArray()
+                .some((providerOption) => providerOption.value === selectedProviderId);
+
+            if (selectedProviderId && selectedProviderOptionExists) {
                 $selectProvider.val(selectedProviderId).trigger('change');
             }
 
-            if (
+            if (selectedByCustomLink) {
+                $('#wizard-frame-1')
+                    .css({
+                        'visibility': 'visible',
+                        'display': 'none',
+                    })
+                    .fadeIn(() => $('#button-next-1').trigger('click'));
+            } else if (
                 (selectedServiceId && selectedProviderId) ||
                 (vars('available_services').length === 1 && vars('available_providers').length === 1)
             ) {
@@ -360,6 +445,13 @@ App.Pages.Booking = (function () {
             App.Pages.Booking.updateConfirmFrame();
         });
 
+        $('#booking-service-cards').on('click', '.booking-service-card', (event) => {
+            const serviceId = event.currentTarget.dataset.serviceId;
+
+            $selectService.val(serviceId).trigger('change');
+            $('#button-next-1').trigger('click');
+        });
+
         /**
          * Event: Selected Service "Changed"
          *
@@ -372,6 +464,14 @@ App.Pages.Booking = (function () {
             const $target = $(event.target);
             const serviceId = $selectService.val();
             const previousProviderId = $selectProvider.val();
+            const $serviceCards = $('#booking-service-cards .booking-service-card');
+
+            $serviceCards.removeClass('selected').attr('aria-pressed', 'false');
+            $serviceCards
+                .filter((index, serviceCard) => serviceCard.dataset.serviceId === String(serviceId ?? ''))
+                .first()
+                .addClass('selected')
+                .attr('aria-pressed', 'true');
 
             $selectProvider.parent().prop('hidden', !Boolean(serviceId));
 

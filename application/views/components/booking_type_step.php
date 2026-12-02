@@ -13,15 +13,33 @@
         <div class="row frame-content">
             <div class="col col-lg-8 offset-md-2">
                 <div class="mb-3">
-                    <label for="select-service" class="fs-5 mb-2">
+                    <label id="service-selection-label" for="select-service" class="fs-5 mb-2">
                         <strong><?= lang('service') ?></strong>
                     </label>
 
-                    <select id="select-service" class="form-select mb-4">
+                    <select id="select-service" class="form-select visually-hidden">
                         <option value="">
                             <?= lang('please_select') ?>
                         </option>
                         <?php
+                        $render_service_option = static function (array $service): string {
+                            $is_link_only = str_starts_with((string) ($service['service_category_name'] ?? ''), '!');
+
+                            return '<option value="' .
+                                e($service['id']) .
+                                '" data-service-id="' .
+                                e($service['id']) .
+                                '" data-duration="' .
+                                e($service['duration'] ?? '') .
+                                '" data-location="' .
+                                e($service['location'] ?? '') .
+                                '" data-link-only="' .
+                                ($is_link_only ? 'true' : 'false') .
+                                '">' .
+                                e($service['name']) .
+                                '</option>';
+                        };
+
                         // Group services by category, only if there is at least one service with a parent category.
                         $has_category = false;
                         foreach ($available_services as $service) {
@@ -60,22 +78,47 @@
                                 if (count($group) > 0) {
                                     echo '<optgroup label="' . e($group_label) . '">';
                                     foreach ($group as $service) {
-                                        echo '<option value="' .
-                                            $service['id'] .
-                                            '">' .
-                                            e($service['name']) .
-                                            '</option>';
+                                        echo $render_service_option($service);
                                     }
                                     echo '</optgroup>';
                                 }
                             }
                         } else {
                             foreach ($available_services as $service) {
-                                echo '<option value="' . $service['id'] . '">' . e($service['name']) . '</option>';
+                                echo $render_service_option($service);
                             }
                         }
                         ?>
                     </select>
+
+                    <div id="booking-service-cards" class="row g-3" role="group" aria-labelledby="service-selection-label">
+                        <?php
+                        $sorted_available_services = $available_services;
+                        usort(
+                            $sorted_available_services,
+                            static fn(array $a, array $b): int =>
+                                (float) ($a['duration'] ?? 0) <=> (float) ($b['duration'] ?? 0),
+                        );
+
+                        foreach ($sorted_available_services as $service):
+                            if (str_starts_with((string) ($service['service_category_name'] ?? ''), '!')) {
+                                continue;
+                            }
+                            ?>
+                            <div class="col-12 col-md-6">
+                                <button
+                                    type="button"
+                                    class="booking-service-card"
+                                    data-service-id="<?= e($service['id']) ?>"
+                                    data-duration="<?= e($service['duration'] ?? '') ?>"
+                                    aria-pressed="false"
+                                >
+                                    <span class="booking-service-card__name"><?= e($service['name']) ?></span>
+                                    <span class="booking-service-card__description"><?= e($service['description'] ?? '') ?></span>
+                                </button>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
 
                 <div id="service-guide" class="small text-center text-muted mb-4">
