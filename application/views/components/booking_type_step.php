@@ -78,6 +78,11 @@
                     </select>
                 </div>
 
+                <div id="service-guide" class="small text-center text-muted mb-4">
+                    <p class="mb-1">Tarvitsetko apua ajanvaraukseen? Soita: 09-4775150</p>
+                    <p class="mb-0 fst-italic">Do you need help? Call us +358 9 477 5150</p>
+                </div>
+
                 <div class="mb-3" hidden>
                     <label for="select-provider" class="fs-5 mb-2">
                         <strong><?= lang('provider') ?></strong>
