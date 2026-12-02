@@ -11,6 +11,8 @@
 
         <h2 class="frame-title fw-light text-center mb-4 text-muted"><?= lang('appointment_date_and_time') ?></h2>
 
+        <div class="booking-summary border rounded p-3 mx-auto mb-4" style="max-width: 630px;" aria-live="polite" hidden></div>
+
         <div class="row frame-content">
             <div class="col-12 col-lg-6">
                 <div id="select-date" class="mx-auto my-4"></div>
@@ -18,8 +20,8 @@
             </div>
 
             <div class="col-12 col-lg-6">
-                <div id="select-time" class="mx-auto py-3" style="max-width: 288px;">
-                    <div class="mb-3">
+                <div id="select-time" class="mx-auto py-3" style="max-width: 288px; display: none;">
+                    <div id="select-timezone-container" class="mb-3" hidden>
                         <label for="select-timezone" class="form-label">
                             <?= lang('timezone') ?>
                         </label>
@@ -42,7 +44,7 @@
             <i class="fas fa-chevron-left me-2"></i>
             <?= lang('back') ?>
         </button>
-        <button type="button" id="button-next-2" class="btn button-next btn-dark" style="min-width: 120px; margin-right: 10px;"
+        <button type="button" id="button-next-2" class="btn button-next btn-dark" style="min-width: 120px; margin-right: 10px; display: none;"
                 data-step_index="2">
             <?= lang('next') ?>
             <i class="fas fa-chevron-right ms-2"></i>
