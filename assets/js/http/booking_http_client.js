@@ -22,6 +22,7 @@ App.Http.Booking = (function () {
     const $selectService = $('#select-service');
     const $selectProvider = $('#select-provider');
     const $availableHours = $('#available-hours');
+    const $availableHoursMessage = $('#available-hours-message');
     const $captchaHint = $('#captcha-hint');
     const $captchaTitle = $('.captcha-title');
 
@@ -36,6 +37,36 @@ App.Http.Booking = (function () {
     let unavailableDatesRequestId = 0;
     let availableHoursRequestId = 0;
 
+    function clearAvailableHours() {
+        $selectTime.hide();
+        $availableHours.empty().prop('hidden', true);
+        $availableHoursMessage.empty().prop('hidden', true);
+    }
+
+    function setDatePickerAvailabilityLoading(isLoading) {
+        const datePicker = $selectDate[0]._flatpickr;
+
+        datePicker.calendarContainer.classList.toggle('availability-loading', isLoading);
+        datePicker.calendarContainer.setAttribute('aria-busy', String(isLoading));
+
+        const disabledDates = isLoading
+            ? [() => true]
+            : (unavailableDatesBackup || []).map((unavailableDate) => new Date(unavailableDate + 'T00:00'));
+
+        datePicker.set('disable', disabledDates);
+    }
+
+    function invalidateAvailabilityRequests() {
+        unavailableDatesRequestId++;
+        availableHoursRequestId++;
+        searchedMonthStart = undefined;
+        searchedMonthCounter = 0;
+        unavailableDatesBackup = [];
+        selectedDateStringBackup = undefined;
+        clearAvailableHours();
+        setDatePickerAvailabilityLoading(false);
+    }
+
     /**
      * Get Available Hours
      *
@@ -45,7 +76,9 @@ App.Http.Booking = (function () {
      * @param {String} selectedDate The selected date of the available hours we need.
      */
     function getAvailableHours(selectedDate) {
-        $availableHours.empty();
+        const requestId = ++availableHoursRequestId;
+
+        clearAvailableHours();
 
         // Find the selected service duration (it is going to be send within the "data" object).
         const serviceId = $selectService.val();
@@ -55,8 +88,6 @@ App.Http.Booking = (function () {
         if (!serviceId || !providerId || !selectedDate) {
             return $.Deferred().resolve().promise();
         }
-
-        const requestId = ++availableHoursRequestId;
 
         // Default value of duration (in minutes).
         let serviceDuration = 15;
@@ -155,8 +186,10 @@ App.Http.Booking = (function () {
                     }
                 }
 
-                if (!$availableHours.find('.available-hour').length) {
-                    $availableHours.text(lang('no_available_hours'));
+                if ($availableHours.find('.available-hour').length) {
+                    $availableHours.prop('hidden', false);
+                } else {
+                    $availableHoursMessage.text(lang('no_available_hours')).prop('hidden', false);
                 }
 
                 $selectTime.show();
@@ -164,6 +197,8 @@ App.Http.Booking = (function () {
             })
             .fail(() => {
                 if (isCurrentAvailableHoursRequest(requestId, serviceId, providerId, selectedDate, selectedTimezone)) {
+                    clearAvailableHours();
+                    setDatePickerAvailabilityLoading(false);
                     App.Utils.Message.show(lang('unexpected_issues'), lang('unexpected_issues_message'));
                 }
             });
@@ -309,16 +344,41 @@ App.Http.Booking = (function () {
      * @param {Number} serviceId The selected service ID.
      * @param {String} selectedDateString Y-m-d value of the selected date.
      * @param {Number} [monthChangeStep] Whether to add or subtract months.
+     * @param {Number} [requestId] Shared request ID for a multi-month availability search.
+     * @param {Boolean} [preserveSelectedDate] Whether to retain a date selected during a pending month refresh.
      */
-    function getUnavailableDates(providerId, serviceId, selectedDateString, monthChangeStep = 1, requestId = null) {
-        if (!providerId || !serviceId) {
-            return $.Deferred().resolve(false).promise();
-        }
-
+    function getUnavailableDates(
+        providerId,
+        serviceId,
+        selectedDateString,
+        monthChangeStep = 1,
+        requestId = null,
+        preserveSelectedDate = false,
+    ) {
         if (requestId === null) {
+            if (!providerId || !serviceId || !selectedDateString) {
+                unavailableDatesRequestId++;
+                availableHoursRequestId++;
+                searchedMonthStart = undefined;
+                searchedMonthCounter = 0;
+                unavailableDatesBackup = [];
+                selectedDateStringBackup = undefined;
+                clearAvailableHours();
+                setDatePickerAvailabilityLoading(false);
+
+                return $.Deferred().resolve(false).promise();
+            }
+
             requestId = ++unavailableDatesRequestId;
             searchedMonthStart = undefined;
             searchedMonthCounter = 0;
+            unavailableDatesBackup = [];
+            selectedDateStringBackup = undefined;
+            availableHoursRequestId++;
+            clearAvailableHours();
+            setDatePickerAvailabilityLoading(true);
+        } else if (!providerId || !serviceId || !selectedDateString) {
+            return $.Deferred().resolve(false).promise();
         }
 
         const deferred = $.Deferred();
@@ -370,11 +430,14 @@ App.Http.Booking = (function () {
 
                         unavailableDatesBackup = unavailableDates;
                         selectedDateStringBackup = searchedMonthStart;
-                        applyUnavailableDates(unavailableDates, searchedMonthStart, true);
-                        refreshAvailableHoursForCurrentDate();
+                        applyUnavailableDates(unavailableDates, searchedMonthStart, true, preserveSelectedDate);
                         searchedMonthStart = undefined;
                         searchedMonthCounter = 0;
-                        deferred.resolve(true);
+                        refreshAvailableHoursForCurrentDate()
+                            .done(() => {
+                                deferred.resolve(finishUnavailableDatesRequest(requestId, providerId, serviceId));
+                            })
+                            .fail((...args) => deferred.reject(...args));
 
                         return; // Stop searching
                     }
@@ -385,7 +448,14 @@ App.Http.Booking = (function () {
                     selectedDateMoment.add(monthChangeStep, 'month');
 
                     const nextSelectedDate = selectedDateMoment.format('YYYY-MM-DD');
-                    getUnavailableDates(providerId, serviceId, nextSelectedDate, monthChangeStep, requestId)
+                    getUnavailableDates(
+                        providerId,
+                        serviceId,
+                        nextSelectedDate,
+                        monthChangeStep,
+                        requestId,
+                        preserveSelectedDate,
+                    )
                         .done((result) => deferred.resolve(result))
                         .fail((...args) => deferred.reject(...args));
 
@@ -394,13 +464,19 @@ App.Http.Booking = (function () {
 
                 unavailableDatesBackup = response;
                 selectedDateStringBackup = selectedDateString;
-                applyUnavailableDates(response, selectedDateString, true);
-                refreshAvailableHoursForCurrentDate();
-                deferred.resolve(true);
+                applyUnavailableDates(response, selectedDateString, true, preserveSelectedDate);
+                refreshAvailableHoursForCurrentDate()
+                    .done(() => {
+                        deferred.resolve(finishUnavailableDatesRequest(requestId, providerId, serviceId));
+                    })
+                    .fail((...args) => deferred.reject(...args));
             })
             .fail((...args) => {
                 if (isCurrentUnavailableDatesRequest(requestId, providerId, serviceId)) {
-                    $selectDate.parent().fadeTo(400, 1);
+                    unavailableDatesBackup = [];
+                    selectedDateStringBackup = undefined;
+                    clearAvailableHours();
+                    setDatePickerAvailabilityLoading(false);
                     App.Utils.Message.show(lang('unexpected_issues'), lang('unexpected_issues_message'));
                 }
 
@@ -408,6 +484,16 @@ App.Http.Booking = (function () {
             });
 
         return deferred.promise();
+    }
+
+    function finishUnavailableDatesRequest(requestId, providerId, serviceId) {
+        if (!isCurrentUnavailableDatesRequest(requestId, providerId, serviceId)) {
+            return false;
+        }
+
+        setDatePickerAvailabilityLoading(false);
+
+        return true;
     }
 
     function isCurrentUnavailableDatesRequest(requestId, providerId, serviceId) {
@@ -422,47 +508,70 @@ App.Http.Booking = (function () {
         const selectedDate = App.Utils.UI.getDateTimePickerValue($selectDate);
 
         if (selectedDate) {
-            getAvailableHours(moment(selectedDate).format('YYYY-MM-DD'));
+            return getAvailableHours(moment(selectedDate).format('YYYY-MM-DD'));
         }
+
+        return $.Deferred().resolve().promise();
     }
 
     function applyPreviousUnavailableDates() {
+        if (!unavailableDatesBackup || !selectedDateStringBackup) {
+            return;
+        }
+
         applyUnavailableDates(unavailableDatesBackup, selectedDateStringBackup);
     }
 
-    function applyUnavailableDates(unavailableDates, selectedDateString, setDate) {
+    function applyUnavailableDates(unavailableDates, selectedDateString, setDate, preserveSelectedDate = false) {
         setDate = setDate || false;
-
-        $selectDate.parent().fadeTo(400, 1);
+        unavailableDatesBackup = unavailableDates;
+        selectedDateStringBackup = selectedDateString;
 
         // Select first enabled date.
         const selectedDateMoment = moment(selectedDateString);
         const selectedDate = selectedDateMoment.toDate();
         const numberOfDays = selectedDateMoment.daysInMonth();
-
-        // If all the days are unavailable then hide the appointments hours.
-        if (unavailableDates.length === numberOfDays) {
-            $availableHours.text(lang('no_available_hours'));
-        }
+        const datePicker = $selectDate[0]._flatpickr;
 
         // Grey out unavailable dates.
-        $selectDate[0]._flatpickr.set(
+        datePicker.set(
             'disable',
             unavailableDates.map((unavailableDate) => new Date(unavailableDate + 'T00:00')),
         );
 
         if (setDate && !vars('manage_mode')) {
-            for (let i = 1; i <= numberOfDays; i++) {
-                const currentDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i);
+            const currentDate = App.Utils.UI.getDateTimePickerValue($selectDate);
+            const currentDateString = currentDate ? moment(currentDate).format('YYYY-MM-DD') : null;
+            const keepCurrentDate =
+                preserveSelectedDate &&
+                currentDateString &&
+                moment(currentDate).format('YYYY-MM') === selectedDateMoment.format('YYYY-MM') &&
+                !unavailableDates.includes(currentDateString);
 
-                if (unavailableDates.indexOf(moment(currentDate).format('YYYY-MM-DD')) === -1) {
-                    App.Utils.UI.setDateTimePickerValue($selectDate, currentDate);
-                    break;
+            if (!keepCurrentDate) {
+                let firstAvailableDate;
+
+                for (let i = 1; i <= numberOfDays; i++) {
+                    const currentMonthDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i);
+
+                    if (unavailableDates.indexOf(moment(currentMonthDate).format('YYYY-MM-DD')) === -1) {
+                        firstAvailableDate = currentMonthDate;
+                        break;
+                    }
+                }
+
+                if (firstAvailableDate) {
+                    datePicker.setDate(firstAvailableDate, false);
+                } else {
+                    datePicker.clear(false);
+                    clearAvailableHours();
+                    $availableHoursMessage.text(lang('no_available_hours')).prop('hidden', false);
+                    $selectTime.show();
                 }
             }
         }
 
-        const dateQueryParam = App.Utils.Url.queryParam('date');
+        const dateQueryParam = preserveSelectedDate ? null : App.Utils.Url.queryParam('date');
 
         if (dateQueryParam) {
             const dateQueryParamMoment = moment(dateQueryParam);
@@ -472,8 +581,12 @@ App.Http.Booking = (function () {
                 !unavailableDates.includes(dateQueryParam) &&
                 dateQueryParamMoment.format('YYYY-MM') === selectedDateMoment.format('YYYY-MM')
             ) {
-                App.Utils.UI.setDateTimePickerValue($selectDate, dateQueryParamMoment.toDate());
+                datePicker.setDate(dateQueryParamMoment.toDate(), false);
             }
+        }
+
+        if (datePicker.calendarContainer.classList.contains('availability-loading')) {
+            setDatePickerAvailabilityLoading(true);
         }
 
         searchedMonthStart = undefined;
@@ -502,6 +615,7 @@ App.Http.Booking = (function () {
         registerAppointment,
         getAvailableHours,
         getUnavailableDates,
+        invalidateAvailabilityRequests,
         applyPreviousUnavailableDates,
         deletePersonalInformation,
     };

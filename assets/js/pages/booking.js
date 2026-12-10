@@ -32,6 +32,7 @@ App.Pages.Booking = (function () {
     const $notes = $('#notes');
     const $captchaTitle = $('.captcha-title');
     const $availableHours = $('#available-hours');
+    const $availableHoursMessage = $('#available-hours-message');
     const $bookAppointmentSubmit = $('#book-appointment-submit');
     const $customField1 = $('#custom-field-1');
     const $customField2 = $('#custom-field-2');
@@ -44,6 +45,7 @@ App.Pages.Booking = (function () {
     const moment = window.moment;
 
     const STORAGE_KEY = 'EasyAppointments.CustomerInfo';
+    const AVAILABILITY_REFRESH_DEBOUNCE_MS = 500;
 
     /**
      * Determines the functionality of the page.
@@ -52,17 +54,103 @@ App.Pages.Booking = (function () {
      */
     let manageMode = vars('manage_mode') || false;
     let applyingAppointmentData = false;
+    let availabilityRefreshTimeout;
+    let lastDisplayedMonthMoment;
+    let availabilityMonthRefreshContext;
+    let availabilityMonthRefreshRequestId = 0;
+    let hasManuallySelectedDate = false;
 
-    /**
-     * Detect the month step.
-     *
-     * @param previousDateTimeMoment
-     * @param nextDateTimeMoment
-     *
-     * @returns {Number}
-     */
-    function detectDatepickerMonthChangeStep(previousDateTimeMoment, nextDateTimeMoment) {
-        return previousDateTimeMoment.isAfter(nextDateTimeMoment) ? -1 : 1;
+    function cancelPendingAvailabilityRefresh() {
+        if (availabilityRefreshTimeout !== undefined) {
+            clearTimeout(availabilityRefreshTimeout);
+            availabilityRefreshTimeout = undefined;
+        }
+
+        const datePicker = $selectDate[0]._flatpickr;
+
+        if (datePicker) {
+            datePicker.calendarContainer.classList.remove('availability-pending');
+
+            if (!datePicker.calendarContainer.classList.contains('availability-loading')) {
+                datePicker.calendarContainer.removeAttribute('aria-busy');
+            }
+        }
+    }
+
+    function scheduleAvailabilityRefreshForDisplayedMonth(instance) {
+        const displayedMonthMoment = getDisplayedMonthMoment(instance);
+
+        if (lastDisplayedMonthMoment && displayedMonthMoment.isSame(lastDisplayedMonthMoment, 'month')) {
+            return;
+        }
+
+        cancelPendingAvailabilityRefresh();
+        App.Http.Booking.invalidateAvailabilityRequests();
+
+        const refreshContext = {
+            monthChangeStep:
+                lastDisplayedMonthMoment && displayedMonthMoment.isBefore(lastDisplayedMonthMoment, 'month') ? -1 : 1,
+            preserveSelectedDate: hasManuallySelectedDate,
+            displayedMonthMoment: displayedMonthMoment.clone(),
+        };
+
+        availabilityMonthRefreshRequestId++;
+        availabilityMonthRefreshContext = refreshContext;
+        lastDisplayedMonthMoment = displayedMonthMoment.clone();
+
+        const calendarContainer = instance.calendarContainer;
+        calendarContainer.classList.add('availability-pending');
+        calendarContainer.setAttribute('aria-busy', 'true');
+
+        availabilityRefreshTimeout = setTimeout(() => {
+            if (availabilityMonthRefreshContext !== refreshContext) {
+                return;
+            }
+
+            availabilityRefreshTimeout = undefined;
+            calendarContainer.classList.remove('availability-pending');
+
+            if (!calendarContainer.classList.contains('availability-loading')) {
+                calendarContainer.removeAttribute('aria-busy');
+            }
+
+            refreshAvailabilityForDisplayedMonth(refreshContext);
+        }, AVAILABILITY_REFRESH_DEBOUNCE_MS);
+    }
+
+    function getDisplayedMonthMoment(instance) {
+        return moment(
+            instance.currentYearElement.value +
+                '-' +
+                String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
+                '-01',
+        );
+    }
+
+    function refreshAvailabilityForDisplayedMonth(refreshContext) {
+        const serviceId = $selectService.val();
+        const providerId = $selectProvider.val();
+
+        if (!serviceId || !providerId) {
+            return;
+        }
+
+        const displayedMonthMoment = refreshContext.displayedMonthMoment;
+        const requestId = ++availabilityMonthRefreshRequestId;
+        availabilityMonthRefreshContext = refreshContext;
+
+        App.Http.Booking.getUnavailableDates(
+            providerId,
+            serviceId,
+            displayedMonthMoment.format('YYYY-MM-DD'),
+            refreshContext.monthChangeStep,
+            null,
+            refreshContext.preserveSelectedDate,
+        ).always(() => {
+            if (availabilityMonthRefreshRequestId === requestId) {
+                availabilityMonthRefreshContext = undefined;
+            }
+        });
     }
 
     function parseServiceDuration(value) {
@@ -163,8 +251,6 @@ App.Pages.Booking = (function () {
         // Initialize page's components (tooltips, date pickers etc).
         tippy('[data-tippy-content]');
 
-        let monthTimeout;
-
         App.Utils.UI.initializeDatePicker($selectDate, {
             inline: true,
             minDate: moment().subtract(1, 'day').set({hours: 23, minutes: 59, seconds: 59}).toDate(),
@@ -174,67 +260,47 @@ App.Pages.Booking = (function () {
                     return;
                 }
 
+                hasManuallySelectedDate = true;
+
+                const hasPendingAvailabilityRefresh = availabilityRefreshTimeout !== undefined;
+                const currentRefreshContext = availabilityMonthRefreshContext;
+                const selectedMonthMoment = moment(selectedDates[0]).startOf('month');
+                const displayedMonthChanged =
+                    !lastDisplayedMonthMoment || !selectedMonthMoment.isSame(lastDisplayedMonthMoment, 'month');
+                let monthChangeStep = currentRefreshContext ? currentRefreshContext.monthChangeStep : 1;
+
+                if (displayedMonthChanged) {
+                    monthChangeStep =
+                        lastDisplayedMonthMoment && selectedMonthMoment.isBefore(lastDisplayedMonthMoment, 'month')
+                            ? -1
+                            : 1;
+                    lastDisplayedMonthMoment = selectedMonthMoment.clone();
+                }
+
+                cancelPendingAvailabilityRefresh();
                 clearTimeSelection();
 
                 if ($selectService.val() && $selectProvider.val()) {
-                    App.Http.Booking.getAvailableHours(moment(selectedDates[0]).format('YYYY-MM-DD'));
+                    if (hasPendingAvailabilityRefresh || currentRefreshContext || displayedMonthChanged) {
+                        refreshAvailabilityForDisplayedMonth({
+                            monthChangeStep,
+                            preserveSelectedDate: true,
+                            displayedMonthMoment: selectedMonthMoment.clone(),
+                        });
+                    } else {
+                        App.Http.Booking.getAvailableHours(moment(selectedDates[0]).format('YYYY-MM-DD'));
+                    }
                 }
 
                 App.Pages.Booking.updateConfirmFrame();
             },
 
-            onMonthChange: (selectedDates, dateStr, instance) => {
-                $selectDate.parent().fadeTo(400, 0.3); // Change opacity during loading
-
-                if (monthTimeout) {
-                    clearTimeout(monthTimeout);
-                }
-
-                monthTimeout = setTimeout(() => {
-                    const previousMoment = moment(instance.selectedDates[0]);
-
-                    const displayedMonthMoment = moment(
-                        instance.currentYearElement.value +
-                            '-' +
-                            String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
-                            '-01',
-                    );
-
-                    const monthChangeStep = detectDatepickerMonthChangeStep(previousMoment, displayedMonthMoment);
-
-                    App.Http.Booking.getUnavailableDates(
-                        $selectProvider.val(),
-                        $selectService.val(),
-                        displayedMonthMoment.format('YYYY-MM-DD'),
-                        monthChangeStep,
-                    );
-                }, 500);
-            },
-
-            onYearChange: (selectedDates, dateStr, instance) => {
-                setTimeout(() => {
-                    const previousMoment = moment(instance.selectedDates[0]);
-
-                    const displayedMonthMoment = moment(
-                        instance.currentYearElement.value +
-                            '-' +
-                            String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
-                            '-01',
-                    );
-
-                    const monthChangeStep = detectDatepickerMonthChangeStep(previousMoment, displayedMonthMoment);
-
-                    App.Http.Booking.getUnavailableDates(
-                        $selectProvider.val(),
-                        $selectService.val(),
-                        displayedMonthMoment.format('YYYY-MM-DD'),
-                        monthChangeStep,
-                    );
-                }, 500);
-            },
+            onMonthChange: (selectedDates, dateStr, instance) => scheduleAvailabilityRefreshForDisplayedMonth(instance),
+            onYearChange: (selectedDates, dateStr, instance) => scheduleAvailabilityRefreshForDisplayedMonth(instance),
         });
 
-        App.Utils.UI.setDateTimePickerValue($selectDate, new Date());
+        $selectDate[0]._flatpickr.setDate(new Date(), false);
+        lastDisplayedMonthMoment = moment(App.Utils.UI.getDateTimePickerValue($selectDate)).startOf('month');
 
         if (manageMode) {
             $('#select-timezone-container').prop('hidden', false);
@@ -432,10 +498,16 @@ App.Pages.Booking = (function () {
     function clearTimeSelection() {
         $selectTime.hide();
         $availableHours.empty();
+        $availableHoursMessage.empty().prop('hidden', true);
         $('#select-hour-prompt').remove();
     }
 
     function refreshAvailability() {
+        const hasPendingAvailabilityRefresh = availabilityRefreshTimeout !== undefined;
+        const currentRefreshContext = availabilityMonthRefreshContext;
+
+        cancelPendingAvailabilityRefresh();
+
         const serviceId = $selectService.val();
         const providerId = $selectProvider.val();
         const selectedDate = App.Utils.UI.getDateTimePickerValue($selectDate);
@@ -443,7 +515,29 @@ App.Pages.Booking = (function () {
         clearTimeSelection();
         App.Pages.Booking.updateConfirmFrame();
 
-        if (!serviceId || !providerId || !selectedDate) {
+        if (!serviceId || !providerId) {
+            availabilityMonthRefreshRequestId++;
+            App.Http.Booking.getUnavailableDates(providerId, serviceId, selectedDate);
+            return;
+        }
+
+        if (hasPendingAvailabilityRefresh || currentRefreshContext) {
+            refreshAvailabilityForDisplayedMonth({
+                monthChangeStep: currentRefreshContext ? currentRefreshContext.monthChangeStep : 1,
+                preserveSelectedDate:
+                    hasManuallySelectedDate ||
+                    (currentRefreshContext ? currentRefreshContext.preserveSelectedDate : false),
+                displayedMonthMoment: currentRefreshContext
+                    ? currentRefreshContext.displayedMonthMoment.clone()
+                    : getDisplayedMonthMoment($selectDate[0]._flatpickr),
+            });
+            return;
+        }
+
+        if (!selectedDate) {
+            availabilityMonthRefreshRequestId++;
+            availabilityMonthRefreshContext = undefined;
+            App.Http.Booking.getUnavailableDates(providerId, serviceId, selectedDate);
             return;
         }
 
@@ -451,6 +545,9 @@ App.Pages.Booking = (function () {
             providerId,
             serviceId,
             moment(selectedDate).format('YYYY-MM-DD'),
+            1,
+            null,
+            hasManuallySelectedDate,
         );
     }
 
@@ -585,6 +682,8 @@ App.Pages.Booking = (function () {
 
             if ($selectProvider.val()) {
                 $selectProvider.trigger('change');
+            } else if (!applyingAppointmentData) {
+                refreshAvailability();
             } else {
                 App.Pages.Booking.updateConfirmFrame();
             }
@@ -1101,9 +1200,11 @@ App.Pages.Booking = (function () {
     function applyAppointmentData(appointment, provider, customer) {
         try {
             applyingAppointmentData = true;
+            hasManuallySelectedDate = false;
 
             // Set Appointment Date
             const startMoment = moment(appointment.start_datetime);
+            lastDisplayedMonthMoment = startMoment.clone().startOf('month');
             App.Utils.UI.setDateTimePickerValue($selectDate, startMoment.toDate());
 
             // Apply Customer's Data
