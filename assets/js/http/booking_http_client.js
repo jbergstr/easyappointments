@@ -56,6 +56,17 @@ App.Http.Booking = (function () {
         datePicker.set('disable', disabledDates);
     }
 
+    function invalidateAvailabilityRequests() {
+        unavailableDatesRequestId++;
+        availableHoursRequestId++;
+        searchedMonthStart = undefined;
+        searchedMonthCounter = 0;
+        unavailableDatesBackup = [];
+        selectedDateStringBackup = undefined;
+        clearAvailableHours();
+        setDatePickerAvailabilityLoading(false);
+    }
+
     /**
      * Get Available Hours
      *
@@ -333,8 +344,17 @@ App.Http.Booking = (function () {
      * @param {Number} serviceId The selected service ID.
      * @param {String} selectedDateString Y-m-d value of the selected date.
      * @param {Number} [monthChangeStep] Whether to add or subtract months.
+     * @param {Number} [requestId] Shared request ID for a multi-month availability search.
+     * @param {Boolean} [preserveSelectedDate] Whether to retain a date selected during a pending month refresh.
      */
-    function getUnavailableDates(providerId, serviceId, selectedDateString, monthChangeStep = 1, requestId = null) {
+    function getUnavailableDates(
+        providerId,
+        serviceId,
+        selectedDateString,
+        monthChangeStep = 1,
+        requestId = null,
+        preserveSelectedDate = false,
+    ) {
         if (requestId === null) {
             if (!providerId || !serviceId || !selectedDateString) {
                 unavailableDatesRequestId++;
@@ -410,7 +430,7 @@ App.Http.Booking = (function () {
 
                         unavailableDatesBackup = unavailableDates;
                         selectedDateStringBackup = searchedMonthStart;
-                        applyUnavailableDates(unavailableDates, searchedMonthStart, true);
+                        applyUnavailableDates(unavailableDates, searchedMonthStart, true, preserveSelectedDate);
                         searchedMonthStart = undefined;
                         searchedMonthCounter = 0;
                         refreshAvailableHoursForCurrentDate()
@@ -428,7 +448,14 @@ App.Http.Booking = (function () {
                     selectedDateMoment.add(monthChangeStep, 'month');
 
                     const nextSelectedDate = selectedDateMoment.format('YYYY-MM-DD');
-                    getUnavailableDates(providerId, serviceId, nextSelectedDate, monthChangeStep, requestId)
+                    getUnavailableDates(
+                        providerId,
+                        serviceId,
+                        nextSelectedDate,
+                        monthChangeStep,
+                        requestId,
+                        preserveSelectedDate,
+                    )
                         .done((result) => deferred.resolve(result))
                         .fail((...args) => deferred.reject(...args));
 
@@ -437,7 +464,7 @@ App.Http.Booking = (function () {
 
                 unavailableDatesBackup = response;
                 selectedDateStringBackup = selectedDateString;
-                applyUnavailableDates(response, selectedDateString, true);
+                applyUnavailableDates(response, selectedDateString, true, preserveSelectedDate);
                 refreshAvailableHoursForCurrentDate()
                     .done(() => {
                         deferred.resolve(finishUnavailableDatesRequest(requestId, providerId, serviceId));
@@ -495,7 +522,7 @@ App.Http.Booking = (function () {
         applyUnavailableDates(unavailableDatesBackup, selectedDateStringBackup);
     }
 
-    function applyUnavailableDates(unavailableDates, selectedDateString, setDate) {
+    function applyUnavailableDates(unavailableDates, selectedDateString, setDate, preserveSelectedDate = false) {
         setDate = setDate || false;
         unavailableDatesBackup = unavailableDates;
         selectedDateStringBackup = selectedDateString;
@@ -513,17 +540,38 @@ App.Http.Booking = (function () {
         );
 
         if (setDate && !vars('manage_mode')) {
-            for (let i = 1; i <= numberOfDays; i++) {
-                const currentDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i);
+            const currentDate = App.Utils.UI.getDateTimePickerValue($selectDate);
+            const currentDateString = currentDate ? moment(currentDate).format('YYYY-MM-DD') : null;
+            const keepCurrentDate =
+                preserveSelectedDate &&
+                currentDateString &&
+                moment(currentDate).format('YYYY-MM') === selectedDateMoment.format('YYYY-MM') &&
+                !unavailableDates.includes(currentDateString);
 
-                if (unavailableDates.indexOf(moment(currentDate).format('YYYY-MM-DD')) === -1) {
-                    datePicker.setDate(currentDate, false);
-                    break;
+            if (!keepCurrentDate) {
+                let firstAvailableDate;
+
+                for (let i = 1; i <= numberOfDays; i++) {
+                    const currentMonthDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), i);
+
+                    if (unavailableDates.indexOf(moment(currentMonthDate).format('YYYY-MM-DD')) === -1) {
+                        firstAvailableDate = currentMonthDate;
+                        break;
+                    }
+                }
+
+                if (firstAvailableDate) {
+                    datePicker.setDate(firstAvailableDate, false);
+                } else {
+                    datePicker.clear(false);
+                    clearAvailableHours();
+                    $availableHoursMessage.text(lang('no_available_hours')).prop('hidden', false);
+                    $selectTime.show();
                 }
             }
         }
 
-        const dateQueryParam = App.Utils.Url.queryParam('date');
+        const dateQueryParam = preserveSelectedDate ? null : App.Utils.Url.queryParam('date');
 
         if (dateQueryParam) {
             const dateQueryParamMoment = moment(dateQueryParam);
@@ -567,6 +615,7 @@ App.Http.Booking = (function () {
         registerAppointment,
         getAvailableHours,
         getUnavailableDates,
+        invalidateAvailabilityRequests,
         applyPreviousUnavailableDates,
         deletePersonalInformation,
     };

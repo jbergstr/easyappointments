@@ -86,6 +86,10 @@
     pointer-events: none;
 }
 
+#book-appointment-wizard .flatpickr-calendar.availability-pending {
+    opacity: 0.45;
+}
+
 #wizard-frame-1 .booking-service-card {
     display: flex;
     flex-direction: column;

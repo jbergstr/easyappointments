@@ -21,7 +21,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Fixed
 
-- Booking availability updates now keep the date picker disabled until date and hour requests finish and show no-hours feedback separately from selectable times
+- Booking availability updates now keep the date picker disabled until date and hour requests finish, debounce rapid calendar navigation, and show no-hours feedback separately from selectable times
 
 ## [1.6.1] - 2026-10-12
 
