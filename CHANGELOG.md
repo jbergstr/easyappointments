@@ -19,6 +19,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 - Public bookings use hidden UTC timezone selection and automatically select a sole eligible provider; summaries stay synchronized, submission occurs from customer details, and rescheduling starts with edit/cancel controls without a personal-data deletion option
 - Application assets now use readable JavaScript and CSS with per-file cache-busting versions
+- Updated English and Finnish booking, date/time, and working-plan translations
 
 ### Fixed
 
