@@ -16,6 +16,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Changed
 
+- Public bookings use hidden UTC timezone selection and automatically select a sole eligible provider; summaries stay synchronized, submission occurs from customer details, and rescheduling starts with edit/cancel controls without a personal-data deletion option
 - Application assets now use readable JavaScript and CSS with per-file cache-busting versions
 
 ## [1.6.1] - 2026-10-12

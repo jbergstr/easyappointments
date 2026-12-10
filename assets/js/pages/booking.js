@@ -18,6 +18,7 @@
  */
 App.Pages.Booking = (function () {
     const $selectDate = $('#select-date');
+    const $selectTime = $('#select-time');
     const $selectService = $('#select-service');
     const $selectProvider = $('#select-provider');
     const $selectTimezone = $('#select-timezone');
@@ -32,7 +33,6 @@ App.Pages.Booking = (function () {
     const $captchaTitle = $('.captcha-title');
     const $availableHours = $('#available-hours');
     const $bookAppointmentSubmit = $('#book-appointment-submit');
-    const $deletePersonalInformation = $('#delete-personal-information');
     const $customField1 = $('#custom-field-1');
     const $customField2 = $('#custom-field-2');
     const $customField3 = $('#custom-field-3');
@@ -51,6 +51,7 @@ App.Pages.Booking = (function () {
      * @type {Boolean}
      */
     let manageMode = vars('manage_mode') || false;
+    let applyingAppointmentData = false;
 
     /**
      * Detect the month step.
@@ -157,6 +158,7 @@ App.Pages.Booking = (function () {
         }
 
         manageMode = vars('manage_mode');
+        $('#step-4').removeClass('d-inline-block').addClass('d-none');
 
         // Initialize page's components (tooltips, date pickers etc).
         tippy('[data-tippy-content]');
@@ -168,7 +170,16 @@ App.Pages.Booking = (function () {
             minDate: moment().subtract(1, 'day').set({hours: 23, minutes: 59, seconds: 59}).toDate(),
             maxDate: moment().add(vars('future_booking_limit'), 'days').toDate(),
             onChange: (selectedDates) => {
-                App.Http.Booking.getAvailableHours(moment(selectedDates[0]).format('YYYY-MM-DD'));
+                if (applyingAppointmentData || !selectedDates[0]) {
+                    return;
+                }
+
+                clearTimeSelection();
+
+                if ($selectService.val() && $selectProvider.val()) {
+                    App.Http.Booking.getAvailableHours(moment(selectedDates[0]).format('YYYY-MM-DD'));
+                }
+
                 App.Pages.Booking.updateConfirmFrame();
             },
 
@@ -225,9 +236,12 @@ App.Pages.Booking = (function () {
 
         App.Utils.UI.setDateTimePickerValue($selectDate, new Date());
 
-        const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const isTimezoneSupported = $selectTimezone.find(`option[value="${browserTimezone}"]`).length > 0;
-        $selectTimezone.val(isTimezoneSupported ? browserTimezone : 'UTC');
+        if (manageMode) {
+            $('#select-timezone-container').prop('hidden', false);
+        } else {
+            $selectTimezone.val('UTC');
+            $('#select-timezone-container').prop('hidden', true);
+        }
 
         // Bind the event handlers (might not be necessary every time we use this class).
         addEventListeners();
@@ -244,14 +258,14 @@ App.Pages.Booking = (function () {
 
         // If the manage mode is true, the appointment data should be loaded by default.
         if (manageMode) {
+            $('#steps').removeClass('d-block d-md-inline-block').addClass('d-none');
             applyAppointmentData(vars('appointment_data'), vars('provider_data'), vars('customer_data'));
 
             $('#wizard-frame-1')
                 .css({
                     'visibility': 'visible',
                     'display': 'none',
-                })
-                .fadeIn();
+                });
         } else {
             // Check if a specific service was selected (via URL parameter).
             const selectedServiceId = App.Utils.Url.queryParam('service');
@@ -415,10 +429,41 @@ App.Pages.Booking = (function () {
         $selectProvider.removeClass('is-invalid');
     }
 
+    function clearTimeSelection() {
+        $selectTime.hide();
+        $availableHours.empty();
+        $('#select-hour-prompt').remove();
+    }
+
+    function refreshAvailability() {
+        const serviceId = $selectService.val();
+        const providerId = $selectProvider.val();
+        const selectedDate = App.Utils.UI.getDateTimePickerValue($selectDate);
+
+        clearTimeSelection();
+        App.Pages.Booking.updateConfirmFrame();
+
+        if (!serviceId || !providerId || !selectedDate) {
+            return;
+        }
+
+        App.Http.Booking.getUnavailableDates(
+            providerId,
+            serviceId,
+            moment(selectedDate).format('YYYY-MM-DD'),
+        );
+    }
+
     /**
      * Add the page event listeners.
      */
     function addEventListeners() {
+        $(document).on('formDataUpdated', updateBookingSummary);
+
+        $('#wizard-frame-3').on('input change', '.field-col :input', () => {
+            App.Pages.Booking.updateConfirmFrame();
+        });
+
         /**
          * Event: Timezone "Changed"
          */
@@ -429,6 +474,7 @@ App.Pages.Booking = (function () {
                 return;
             }
 
+            clearTimeSelection();
             App.Http.Booking.getAvailableHours(moment(date).format('YYYY-MM-DD'));
 
             App.Pages.Booking.updateConfirmFrame();
@@ -443,6 +489,10 @@ App.Pages.Booking = (function () {
             clearServiceAndProviderPrompt();
 
             App.Pages.Booking.updateConfirmFrame();
+
+            if (!applyingAppointmentData) {
+                refreshAvailability();
+            }
         });
 
         $('#booking-service-cards').on('click', '.booking-service-card', (event) => {
@@ -465,6 +515,10 @@ App.Pages.Booking = (function () {
             const serviceId = $selectService.val();
             const previousProviderId = $selectProvider.val();
             const $serviceCards = $('#booking-service-cards .booking-service-card');
+            let eligibleProviderCount = 0;
+            let eligibleProviderId = null;
+
+            clearTimeSelection();
 
             $serviceCards.removeClass('selected').attr('aria-pressed', 'false');
             $serviceCards
@@ -489,6 +543,8 @@ App.Pages.Booking = (function () {
 
                 if (canServeService) {
                     $selectProvider.append(new Option(provider.first_name + ' ' + provider.last_name, provider.id));
+                    eligibleProviderCount++;
+                    eligibleProviderId = provider.id;
 
                     if (String(provider.id) === String(previousProviderId)) {
                         previousProviderCanServe = true;
@@ -510,18 +566,28 @@ App.Pages.Booking = (function () {
                 $(new Option(lang('any_provider'), 'any-provider')).insertAfter($selectProvider.find('option:first'));
             }
 
-            // Restore previous provider selection if they can serve the new service
-            if (previousProviderId && previousProviderCanServe) {
-                $selectProvider.val(previousProviderId);
-            } else if (
-                previousProviderId === 'any-provider' &&
-                providerOptionCount > 2 &&
-                Boolean(Number(vars('display_any_provider')))
-            ) {
-                $selectProvider.val('any-provider');
+            if (eligibleProviderCount === 1) {
+                $selectProvider.val(eligibleProviderId);
+            } else {
+                // Restore previous provider selection if they can serve the new service
+                if (previousProviderId && previousProviderCanServe) {
+                    $selectProvider.val(previousProviderId);
+                } else if (
+                    previousProviderId === 'any-provider' &&
+                    providerOptionCount > 2 &&
+                    Boolean(Number(vars('display_any_provider')))
+                ) {
+                    $selectProvider.val('any-provider');
+                }
             }
 
-            App.Pages.Booking.updateConfirmFrame();
+            $selectProvider.parent().prop('hidden', !Boolean(serviceId) || eligibleProviderCount === 1);
+
+            if ($selectProvider.val()) {
+                $selectProvider.trigger('change');
+            } else {
+                App.Pages.Booking.updateConfirmFrame();
+            }
 
             App.Pages.Booking.updateServiceDescription(serviceId);
         });
@@ -554,27 +620,6 @@ App.Pages.Booking = (function () {
                 return;
             }
 
-            // If we are on the first step, fetch unavailable dates and available hours for step 2.
-            if ($target.attr('data-step_index') === '1') {
-                // While in manage mode the appointment date must stay preselected, instead of resetting to today.
-                const appointmentDate = manageMode ? App.Utils.UI.getDateTimePickerValue($selectDate) : null;
-
-                const selectedMoment = appointmentDate ? moment(appointmentDate) : moment();
-
-                App.Utils.UI.setDateTimePickerValue($selectDate, selectedMoment.toDate());
-
-                App.Http.Booking.getUnavailableDates(
-                    $selectProvider.val(),
-                    $selectService.val(),
-                    selectedMoment.format('YYYY-MM-DD'),
-                );
-
-                if (appointmentDate) {
-                    // The unavailable dates request will not refresh the hours while in manage mode.
-                    App.Http.Booking.getAvailableHours(selectedMoment.format('YYYY-MM-DD'));
-                }
-            }
-
             // If we are on the 2nd tab then the user should have an appointment hour selected.
             if ($target.attr('data-step_index') === '2') {
                 if (!$('.selected-hour').length) {
@@ -589,21 +634,6 @@ App.Pages.Booking = (function () {
                 }
             }
 
-            // If we are on the 3rd tab then we will need to validate the user's input before proceeding to the next
-            // step.
-            if ($target.attr('data-step_index') === '3') {
-                if (!App.Pages.Booking.validateCustomerForm()) {
-                    return; // Validation failed, do not continue.
-                } else {
-                    App.Pages.Booking.updateConfirmFrame();
-
-                    // Initialize ALTCHA widget if present
-                    if ($('#altcha-widget').length && App.Utils.Altcha) {
-                        App.Utils.Altcha.initialize('altcha-widget');
-                    }
-                }
-            }
-
             // Display the next step tab (uses jquery animation effect).
             const nextTabIndex = parseInt($target.attr('data-step_index')) + 1;
 
@@ -615,7 +645,11 @@ App.Pages.Booking = (function () {
                 .parents()
                 .eq(1)
                 .fadeOut(() => {
-                    $('#wizard-frame-' + nextTabIndex).fadeIn();
+                    $('#wizard-frame-' + nextTabIndex).fadeIn(() => {
+                        if (nextTabIndex === 3 && $('#altcha-widget').length && App.Utils.Altcha) {
+                            App.Utils.Altcha.initialize('altcha-widget');
+                        }
+                    });
                 });
 
             // Scroll to the top of the page. On a small screen, especially on a mobile device, this is very useful.
@@ -653,8 +687,9 @@ App.Pages.Booking = (function () {
          */
         $availableHours.on('click', '.available-hour', (event) => {
             $availableHours.find('.selected-hour').removeClass('selected-hour');
-            $(event.target).addClass('selected-hour');
+            $(event.currentTarget).addClass('selected-hour');
             App.Pages.Booking.updateConfirmFrame();
+            $('#button-next-2').trigger('click');
         });
 
         if (manageMode) {
@@ -710,27 +745,10 @@ App.Pages.Booking = (function () {
                 return false;
             });
 
-            $deletePersonalInformation.on('click', () => {
-                const buttons = [
-                    {
-                        text: lang('cancel'),
-                        click: (event, messageModal) => {
-                            messageModal.hide();
-                        },
-                    },
-                    {
-                        text: lang('delete'),
-                        click: () => {
-                            App.Http.Booking.deletePersonalInformation(vars('customer_token'));
-                        },
-                    },
-                ];
-
-                App.Utils.Message.show(
-                    lang('delete_personal_information'),
-                    lang('delete_personal_information_prompt'),
-                    buttons,
-                );
+            $('#edit-appointment').on('click', () => {
+                $('#cancel-appointment-frame').removeClass('d-flex').addClass('d-none');
+                $('#steps').removeClass('d-none').addClass('d-block d-md-inline-block');
+                $('#wizard-frame-1').css('visibility', 'visible').fadeIn();
             });
         }
 
@@ -743,6 +761,12 @@ App.Pages.Booking = (function () {
          * @param {jQuery.Event} event
          */
         $bookAppointmentSubmit.on('click', () => {
+            if (!App.Pages.Booking.validateCustomerForm()) {
+                return;
+            }
+
+            App.Pages.Booking.updateConfirmFrame();
+
             const $acceptToTermsAndConditions = $('#accept-to-terms-and-conditions');
 
             $acceptToTermsAndConditions.removeClass('is-invalid');
@@ -791,12 +815,14 @@ App.Pages.Booking = (function () {
         // Validate required fields.
         let missingRequiredField = false;
 
-        $('.required').each((index, requiredField) => {
-            if (!$(requiredField).val()) {
-                $(requiredField).addClass('is-invalid');
-                missingRequiredField = true;
-            }
-        });
+        $('#wizard-frame-3 .required')
+            .not('#accept-to-terms-and-conditions, #accept-to-privacy-policy')
+            .each((index, requiredField) => {
+                if (!$(requiredField).val()) {
+                    $(requiredField).addClass('is-invalid');
+                    missingRequiredField = true;
+                }
+            });
 
         if (missingRequiredField) {
             $('#form-message').text(lang('fields_are_required'));
@@ -826,6 +852,44 @@ App.Pages.Booking = (function () {
      * Every time this function is executed, it updates the confirmation page with the latest
      * customer settings and input for the appointment booking.
      */
+    function updateBookingSummary() {
+        const serviceId = $selectService.val();
+        const service = vars('available_services').find(
+            (availableService) => Number(availableService.id) === Number(serviceId),
+        );
+        const selectedDateObject = App.Utils.UI.getDateTimePickerValue($selectDate);
+        const selectedHour = $availableHours.find('.selected-hour').text();
+
+        if (!service || !selectedDateObject || !selectedHour) {
+            $('.booking-summary').empty().prop('hidden', true);
+            return;
+        }
+
+        const selectedDate = moment(selectedDateObject).format('YYYY-MM-DD');
+        const formattedDate = App.Utils.Date.format(
+            selectedDate,
+            vars('date_format'),
+            vars('time_format'),
+            false,
+        );
+
+        $('.booking-summary').each((index, summary) => {
+            const $summary = $(summary).empty();
+
+            $('<div/>', {
+                'class': 'fw-semibold',
+                'text': service.name,
+            }).appendTo($summary);
+
+            $('<div/>', {
+                'class': 'text-muted',
+                'text': `${formattedDate} ${selectedHour}`,
+            }).appendTo($summary);
+
+            $summary.prop('hidden', false);
+        });
+    }
+
     function updateConfirmFrame() {
         const serviceId = $selectService.val();
         const providerId = $selectProvider.val();
@@ -840,6 +904,7 @@ App.Pages.Booking = (function () {
         }
 
         if (!$availableHours.find('.selected-hour').text()) {
+            $(document).trigger('formDataUpdated');
             return; // No time is selected, skip the rest of this function...
         }
 
@@ -850,6 +915,7 @@ App.Pages.Booking = (function () {
         );
 
         if (!service) {
+            $(document).trigger('formDataUpdated');
             return; // Service was not found
         }
 
@@ -982,6 +1048,7 @@ App.Pages.Booking = (function () {
         }
 
         $('input[name="post_data"]').val(JSON.stringify(data));
+        $(document).trigger('formDataUpdated');
     }
 
     /**
@@ -999,22 +1066,26 @@ App.Pages.Booking = (function () {
             (availableService) => Number(availableService.id) === Number(serviceId),
         );
 
+        if (!service) {
+            return '';
+        }
+
         // Add the duration to the start datetime.
         const selectedDate = moment(App.Utils.UI.getDateTimePickerValue($selectDate)).format('YYYY-MM-DD');
 
         const selectedHour = $('.selected-hour').data('value'); // HH:mm
 
-        const startMoment = moment(selectedDate + ' ' + selectedHour);
-
-        let endMoment;
-
-        if (service.duration && startMoment) {
-            endMoment = startMoment.clone().add({'minutes': parseInt(service.duration)});
-        } else {
-            endMoment = moment();
+        if (!selectedHour || !service.duration) {
+            return '';
         }
 
-        return endMoment.format('YYYY-MM-DD HH:mm:ss');
+        const startMoment = moment(selectedDate + ' ' + selectedHour);
+
+        if (!startMoment.isValid()) {
+            return '';
+        }
+
+        return startMoment.add({'minutes': parseInt(service.duration)}).format('YYYY-MM-DD HH:mm:ss');
     }
 
     /**
@@ -1029,24 +1100,14 @@ App.Pages.Booking = (function () {
      */
     function applyAppointmentData(appointment, provider, customer) {
         try {
-            // Select Service & Provider
-            $selectService.val(appointment.id_services).trigger('change');
-            $selectProvider.val(appointment.id_users_provider);
+            applyingAppointmentData = true;
 
             // Set Appointment Date
             const startMoment = moment(appointment.start_datetime);
             App.Utils.UI.setDateTimePickerValue($selectDate, startMoment.toDate());
-            App.Http.Booking.getAvailableHours(startMoment.format('YYYY-MM-DD'));
-
-            // Update unavailable dates while in manage mode
-
-            App.Http.Booking.getUnavailableDates(
-                appointment.id_users_provider,
-                appointment.id_services,
-                startMoment.format('YYYY-MM-DD'),
-            );
 
             // Apply Customer's Data
+            $selectTimezone.val(customer.timezone || 'UTC');
             $lastName.val(customer.last_name);
             $firstName.val(customer.first_name);
             $email.val(customer.email);
@@ -1054,9 +1115,6 @@ App.Pages.Booking = (function () {
             $address.val(customer.address);
             $city.val(customer.city);
             $zipCode.val(customer.zip_code);
-            if (customer.timezone) {
-                $selectTimezone.val(customer.timezone);
-            }
             const appointmentNotes = appointment.notes !== null ? appointment.notes : '';
             $notes.val(appointmentNotes);
 
@@ -1066,10 +1124,17 @@ App.Pages.Booking = (function () {
             $customField4.val(customer.custom_field_4);
             $customField5.val(customer.custom_field_5);
 
+            // Select Service & Provider after restoring the appointment date and customer timezone.
+            $selectService.val(appointment.id_services).trigger('change');
+            $selectProvider.val(appointment.id_users_provider);
+            applyingAppointmentData = false;
+            $selectProvider.trigger('change');
+
             App.Pages.Booking.updateConfirmFrame();
 
             return true;
         } catch (exc) {
+            applyingAppointmentData = false;
             return false;
         }
     }
