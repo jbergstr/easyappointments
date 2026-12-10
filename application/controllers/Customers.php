@@ -31,6 +31,7 @@ class Customers extends EA_Controller
         'state',
         'zip_code',
         'notes',
+        'allow_marketing',
         'timezone',
         'language',
         'custom_field_1',

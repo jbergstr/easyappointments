@@ -171,7 +171,7 @@
                         </select>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3 d-none">
                         <label class="form-label" for="timezone">
                             <?= lang('timezone') ?>
                             <span class="text-danger" hidden>*</span>
@@ -200,6 +200,13 @@
                             <?= lang('notes') ?>
                         </label>
                         <textarea id="notes" rows="4" class="form-control" disabled></textarea>
+                    </div>
+
+                    <div class="mb-3 form-check">
+                        <input type="checkbox" id="allow-marketing" class="form-check-input" disabled>
+                        <label class="form-check-label" for="allow-marketing">
+                            <?= lang('allow_marketing') ?>
+                        </label>
                     </div>
 
                 </div>

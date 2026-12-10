@@ -2310,6 +2310,8 @@ components:
                     type: string
                 zip:
                     type: string
+                allowMarketing:
+                    type: boolean
                 timezone:
                     type: string
                 language:
@@ -2336,6 +2338,7 @@ components:
                 phone: Test Street 1A
                 city: Some Place
                 zip: '12345'
+                allowMarketing: true
                 timezone: UTC
                 language: english
                 customField1: Value1
@@ -2362,6 +2365,8 @@ components:
                     type: string
                 zip:
                     type: string
+                allowMarketing:
+                    type: boolean
                 timezone:
                     type: string
                 language:
@@ -2387,6 +2392,7 @@ components:
                 phone: Test Street 1A
                 city: Some Place
                 zip: '12345'
+                allowMarketing: true
                 timezone: UTC
                 language: english
                 customField1: Value1

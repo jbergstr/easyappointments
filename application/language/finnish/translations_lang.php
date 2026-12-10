@@ -281,6 +281,7 @@ $lang['any_provider'] = 'Kuka tahansa';
 $lang['requested_hour_is_unavailable'] = 'Pyydetty aika ei ole vapaana. Ole hyvä ja valitse uusi aika.';
 $lang['customer_notifications'] = 'Asiakas ilmoitukset';
 $lang['customer_notifications_hint'] = 'Jos aktivoitu, asiakkaalle lähetetään ilmoitus jos varattuun aikaan tulee muutoksia.';
+$lang['allow_marketing'] = 'Lähettäkää sähköpostiini hyödyllisiä tarjouksia silloin tällöin';
 $lang['date_format'] = 'Päiväyksen muoto';
 $lang['date_format_hint'] = 'Vaihda päiväyksen esitysmuoto (D - Päivä, M - Kuukausi, Y - Vuosi).';
 $lang['time_format'] = 'Ajan muoto';

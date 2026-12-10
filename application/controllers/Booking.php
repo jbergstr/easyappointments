@@ -34,6 +34,7 @@ class Booking extends EA_Controller
         'city',
         'state',
         'zip_code',
+        'allow_marketing',
         'timezone',
         'language',
         'custom_field_1',
