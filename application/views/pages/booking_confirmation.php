@@ -1,5 +1,13 @@
 <?php extend('layouts/message_layout'); ?>
 
+<?php section('meta'); ?>
+
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+
+<?php end_section('meta'); ?>
+
 <?php section('content'); ?>
 
 <div class="d-flex align-items-center justify-content-center min-vh-100-">
@@ -9,6 +17,11 @@
         </div>
 
         <h3 class="text-success fw-semibold mb-4"><?= lang('appointment_registered') ?></h3>
+
+        <div class="border rounded px-4 py-3 my-4">
+            <h5 class="mb-2"><?= e(vars('appointment_start_description')) ?></h5>
+            <p class="mb-0"><?= e(vars('service_name')) ?></p>
+        </div>
 
         <p class="fs-5 text-muted mb-1">
             <?= lang('appointment_details_was_sent_to_you') ?>
@@ -23,15 +36,6 @@
                 <i class="fas fa-calendar-alt me-2"></i>
                 <?= lang('go_to_booking_page') ?>
             </a>
-
-            <?php if (vars('display_add_to_google_calendar') === '1'): ?>
-            <a href="<?= vars(
-                'add_to_google_url',
-            ) ?>" id="add-to-google-calendar" class="btn btn-outline-primary px-4 py-2" target="_blank">
-                <i class="fab fa-google me-2"></i>
-                <?= lang('add_to_google_calendar') ?>
-            </a>
-            <?php endif; ?>
         </div>
     </div>
 </div>

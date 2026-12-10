@@ -7,6 +7,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Added
 
+- Public booking confirmations now show the booked service and provider-local start time without an Add to Google Calendar button
 - Customers can save their marketing email preference when booking or editing customer details
 - Added per-customization implementation specifications for porting the EA 1.4.3 changes to 1.6.1
 - Added task prompts for implementing each customization specification
