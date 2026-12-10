@@ -31,6 +31,7 @@
                         ]); ?>
                     </div>
 
+                    <div id="available-hours-message" class="text-center text-muted my-3" role="status" aria-live="polite" hidden></div>
                     <div id="available-hours" class="overflow-auto my-3 pe-2" style="max-height: 250px;"></div>
 
                 </div>

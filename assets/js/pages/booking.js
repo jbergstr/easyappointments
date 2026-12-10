@@ -32,6 +32,7 @@ App.Pages.Booking = (function () {
     const $notes = $('#notes');
     const $captchaTitle = $('.captcha-title');
     const $availableHours = $('#available-hours');
+    const $availableHoursMessage = $('#available-hours-message');
     const $bookAppointmentSubmit = $('#book-appointment-submit');
     const $customField1 = $('#custom-field-1');
     const $customField2 = $('#custom-field-2');
@@ -52,6 +53,7 @@ App.Pages.Booking = (function () {
      */
     let manageMode = vars('manage_mode') || false;
     let applyingAppointmentData = false;
+    let lastAvailabilityMonthRequestKey;
 
     /**
      * Detect the month step.
@@ -63,6 +65,39 @@ App.Pages.Booking = (function () {
      */
     function detectDatepickerMonthChangeStep(previousDateTimeMoment, nextDateTimeMoment) {
         return previousDateTimeMoment.isAfter(nextDateTimeMoment) ? -1 : 1;
+    }
+
+    function refreshAvailabilityForDisplayedMonth(instance) {
+        const serviceId = $selectService.val();
+        const providerId = $selectProvider.val();
+
+        if (!serviceId || !providerId) {
+            return;
+        }
+
+        const displayedMonthMoment = moment(
+            instance.currentYearElement.value +
+                '-' +
+                String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
+                '-01',
+        );
+        const requestKey = `${serviceId}:${providerId}:${displayedMonthMoment.format('YYYY-MM')}`;
+
+        if (requestKey === lastAvailabilityMonthRequestKey) {
+            return;
+        }
+
+        lastAvailabilityMonthRequestKey = requestKey;
+
+        const selectedDate = instance.selectedDates[0] || displayedMonthMoment.toDate();
+        const monthChangeStep = detectDatepickerMonthChangeStep(moment(selectedDate), displayedMonthMoment);
+
+        App.Http.Booking.getUnavailableDates(
+            providerId,
+            serviceId,
+            displayedMonthMoment.format('YYYY-MM-DD'),
+            monthChangeStep,
+        );
     }
 
     function parseServiceDuration(value) {
@@ -163,8 +198,6 @@ App.Pages.Booking = (function () {
         // Initialize page's components (tooltips, date pickers etc).
         tippy('[data-tippy-content]');
 
-        let monthTimeout;
-
         App.Utils.UI.initializeDatePicker($selectDate, {
             inline: true,
             minDate: moment().subtract(1, 'day').set({hours: 23, minutes: 59, seconds: 59}).toDate(),
@@ -183,55 +216,8 @@ App.Pages.Booking = (function () {
                 App.Pages.Booking.updateConfirmFrame();
             },
 
-            onMonthChange: (selectedDates, dateStr, instance) => {
-                $selectDate.parent().fadeTo(400, 0.3); // Change opacity during loading
-
-                if (monthTimeout) {
-                    clearTimeout(monthTimeout);
-                }
-
-                monthTimeout = setTimeout(() => {
-                    const previousMoment = moment(instance.selectedDates[0]);
-
-                    const displayedMonthMoment = moment(
-                        instance.currentYearElement.value +
-                            '-' +
-                            String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
-                            '-01',
-                    );
-
-                    const monthChangeStep = detectDatepickerMonthChangeStep(previousMoment, displayedMonthMoment);
-
-                    App.Http.Booking.getUnavailableDates(
-                        $selectProvider.val(),
-                        $selectService.val(),
-                        displayedMonthMoment.format('YYYY-MM-DD'),
-                        monthChangeStep,
-                    );
-                }, 500);
-            },
-
-            onYearChange: (selectedDates, dateStr, instance) => {
-                setTimeout(() => {
-                    const previousMoment = moment(instance.selectedDates[0]);
-
-                    const displayedMonthMoment = moment(
-                        instance.currentYearElement.value +
-                            '-' +
-                            String(Number(instance.monthsDropdownContainer.value) + 1).padStart(2, '0') +
-                            '-01',
-                    );
-
-                    const monthChangeStep = detectDatepickerMonthChangeStep(previousMoment, displayedMonthMoment);
-
-                    App.Http.Booking.getUnavailableDates(
-                        $selectProvider.val(),
-                        $selectService.val(),
-                        displayedMonthMoment.format('YYYY-MM-DD'),
-                        monthChangeStep,
-                    );
-                }, 500);
-            },
+            onMonthChange: (selectedDates, dateStr, instance) => refreshAvailabilityForDisplayedMonth(instance),
+            onYearChange: (selectedDates, dateStr, instance) => refreshAvailabilityForDisplayedMonth(instance),
         });
 
         App.Utils.UI.setDateTimePickerValue($selectDate, new Date());
@@ -432,6 +418,7 @@ App.Pages.Booking = (function () {
     function clearTimeSelection() {
         $selectTime.hide();
         $availableHours.empty();
+        $availableHoursMessage.empty().prop('hidden', true);
         $('#select-hour-prompt').remove();
     }
 
@@ -444,6 +431,7 @@ App.Pages.Booking = (function () {
         App.Pages.Booking.updateConfirmFrame();
 
         if (!serviceId || !providerId || !selectedDate) {
+            App.Http.Booking.getUnavailableDates(providerId, serviceId, selectedDate);
             return;
         }
 
@@ -585,6 +573,8 @@ App.Pages.Booking = (function () {
 
             if ($selectProvider.val()) {
                 $selectProvider.trigger('change');
+            } else if (!applyingAppointmentData) {
+                refreshAvailability();
             } else {
                 App.Pages.Booking.updateConfirmFrame();
             }
