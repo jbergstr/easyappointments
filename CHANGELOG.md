@@ -7,6 +7,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Added
 
+- Customers can save their marketing email preference when booking or editing customer details
 - Added per-customization implementation specifications for porting the EA 1.4.3 changes to 1.6.1
 - Added task prompts for implementing each customization specification
 - Restored Proud Optiikka branding, booking help and privacy details on the public booking page

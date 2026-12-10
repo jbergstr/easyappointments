@@ -150,6 +150,15 @@
                 </div>
                 <?php endif; ?>
 
+                <div class="mb-3">
+                    <div class="form-check">
+                        <input type="checkbox" id="allow-marketing" class="form-check-input" checked>
+                        <label for="allow-marketing" class="form-check-label">
+                            <?= lang('allow_marketing') ?>
+                        </label>
+                    </div>
+                </div>
+
             </div>
 
         </div>

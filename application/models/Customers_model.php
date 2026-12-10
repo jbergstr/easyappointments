@@ -26,6 +26,7 @@ class Customers_model extends EA_Model
     protected array $casts = [
         'id' => 'integer',
         'id_roles' => 'integer',
+        'allow_marketing' => 'boolean',
     ];
 
     /**
@@ -41,6 +42,7 @@ class Customers_model extends EA_Model
         'city' => 'city',
         'zip' => 'zip_code',
         'timezone' => 'timezone',
+        'allowMarketing' => 'allow_marketing',
         'language' => 'language',
         'customField1' => 'custom_field_1',
         'customField2' => 'custom_field_2',
@@ -69,6 +71,10 @@ class Customers_model extends EA_Model
         }
 
         $this->validate($customer);
+
+        if (array_key_exists('allow_marketing', $customer)) {
+            $customer['allow_marketing'] = (int) $customer['allow_marketing'];
+        }
 
         if (empty($customer['id'])) {
             return $this->insert($customer);
@@ -103,6 +109,13 @@ class Customers_model extends EA_Model
                     'The provided customer ID does not exist in the database: ' . $customer['id'],
                 );
             }
+        }
+
+        if (
+            array_key_exists('allow_marketing', $customer) &&
+            !in_array($customer['allow_marketing'], [true, false, 1, 0, '1', '0'], true)
+        ) {
+            throw new InvalidArgumentException('Customer marketing preference must be a boolean or 0/1.');
         }
 
         // Make sure all required fields are provided.
@@ -535,6 +548,7 @@ class Customers_model extends EA_Model
             'address' => $customer['address'],
             'city' => $customer['city'],
             'zip' => $customer['zip_code'],
+            'allowMarketing' => $customer['allow_marketing'],
             'notes' => $customer['notes'],
             'timezone' => $customer['timezone'],
             'language' => $customer['language'],
@@ -597,6 +611,10 @@ class Customers_model extends EA_Model
 
         if (array_key_exists('timezone', $customer)) {
             $decoded_resource['timezone'] = $customer['timezone'];
+        }
+
+        if (array_key_exists('allowMarketing', $customer)) {
+            $decoded_resource['allow_marketing'] = $customer['allowMarketing'];
         }
 
         if (array_key_exists('customField1', $customer)) {

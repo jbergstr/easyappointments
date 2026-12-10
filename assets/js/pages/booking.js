@@ -30,6 +30,7 @@ App.Pages.Booking = (function () {
     const $city = $('#city');
     const $zipCode = $('#zip-code');
     const $notes = $('#notes');
+    const $allowMarketing = $('#allow-marketing');
     const $captchaTitle = $('.captcha-title');
     const $availableHours = $('#available-hours');
     const $availableHoursMessage = $('#available-hours-message');
@@ -1118,6 +1119,7 @@ App.Pages.Booking = (function () {
             city: $city.val(),
             zip_code: $zipCode.val(),
             timezone: $selectTimezone.val(),
+            allow_marketing: $allowMarketing.prop('checked') ? 1 : 0,
             custom_field_1: $customField1.val(),
             custom_field_2: $customField2.val(),
             custom_field_3: $customField3.val(),
@@ -1216,6 +1218,7 @@ App.Pages.Booking = (function () {
             $address.val(customer.address);
             $city.val(customer.city);
             $zipCode.val(customer.zip_code);
+            $allowMarketing.prop('checked', Number(customer.allow_marketing) === 1);
             const appointmentNotes = appointment.notes !== null ? appointment.notes : '';
             $notes.val(appointmentNotes);
 

@@ -25,6 +25,7 @@ App.Pages.Customers = (function () {
     const $address = $('#address');
     const $city = $('#city');
     const $zipCode = $('#zip-code');
+    const $allowMarketing = $('#allow-marketing');
     const $timezone = $('#timezone');
     const $language = $('#language');
     const $ldapDn = $('#ldap-dn');
@@ -145,6 +146,7 @@ App.Pages.Customers = (function () {
                 address: $address.val(),
                 city: $city.val(),
                 zip_code: $zipCode.val(),
+                allow_marketing: $allowMarketing.prop('checked') ? 1 : 0,
                 notes: $notes.val(),
                 timezone: $timezone.val(),
                 language: $language.val() || 'english',
@@ -271,6 +273,7 @@ App.Pages.Customers = (function () {
      */
     function resetForm() {
         $customers.find('.record-details').find('input, select, textarea').val('').prop('disabled', true);
+        $allowMarketing.prop('checked', false);
         $customers.find('.record-details .form-label span').prop('hidden', true);
         $customers.find('.record-details #timezone').val(vars('default_timezone'));
         $customers.find('.record-details #language').val(vars('default_language'));
@@ -303,6 +306,7 @@ App.Pages.Customers = (function () {
         $address.val(customer.address);
         $city.val(customer.city);
         $zipCode.val(customer.zip_code);
+        $allowMarketing.prop('checked', Number(customer.allow_marketing) === 1);
         $notes.val(customer.notes);
         $timezone.val(customer.timezone);
         $language.val(customer.language || 'english');
