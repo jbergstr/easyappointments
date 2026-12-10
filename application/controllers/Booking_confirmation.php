@@ -30,9 +30,6 @@ class Booking_confirmation extends EA_Controller
         $this->load->model('appointments_model');
         $this->load->model('providers_model');
         $this->load->model('services_model');
-        $this->load->model('customers_model');
-
-        $this->load->library('google_sync');
     }
 
     /**
@@ -56,7 +53,14 @@ class Booking_confirmation extends EA_Controller
 
         $appointment = $occurrences[0];
 
-        $add_to_google_url = $this->google_sync->get_add_to_google_url($appointment['id']);
+        $provider = $this->providers_model->find($appointment['id_users_provider']);
+        $service = $this->services_model->find($appointment['id_services']);
+        $provider_timezone = new DateTimeZone($provider['timezone']);
+        $appointment_start = new DateTime($appointment['start_datetime'], $provider_timezone);
+
+        $this->output->set_header('Cache-Control: no-cache, no-store, must-revalidate');
+        $this->output->set_header('Pragma: no-cache');
+        $this->output->set_header('Expires: 0');
 
         html_vars([
             'page_title' => lang('success'),
@@ -64,8 +68,8 @@ class Booking_confirmation extends EA_Controller
             'google_analytics_code' => setting('google_analytics_code'),
             'matomo_analytics_url' => setting('matomo_analytics_url'),
             'matomo_analytics_site_id' => setting('matomo_analytics_site_id'),
-            'add_to_google_url' => $add_to_google_url,
-            'display_add_to_google_calendar' => setting('display_add_to_google_calendar', '1'),
+            'appointment_start_description' => $appointment_start->format('d.m.Y H:i'),
+            'service_name' => $service['name'],
         ]);
 
         $this->load->view('pages/booking_confirmation');
