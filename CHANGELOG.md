@@ -18,6 +18,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Changed
 
+- Public booking now uses Albert Sans and Quicksand typography, responsive four-column desktop time slots, and clearer service and booking summaries
 - Public bookings use hidden UTC timezone selection and automatically select a sole eligible provider; summaries stay synchronized, submission occurs from customer details, and rescheduling starts with edit/cancel controls without a personal-data deletion option
 - Application assets now use readable JavaScript and CSS with per-file cache-busting versions
 - Updated English and Finnish booking, date/time, and working-plan translations
