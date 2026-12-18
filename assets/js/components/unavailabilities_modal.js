@@ -29,6 +29,7 @@ App.Components.UnavailabilitiesModal = (function () {
     const $reloadAppointments = $('#reload-appointments');
 
     const moment = window.moment;
+    let lastStartDatetime = '';
 
     /**
      * Update the displayed timezone.
@@ -46,9 +47,56 @@ App.Components.UnavailabilitiesModal = (function () {
     }
 
     /**
+     * Set the unavailability date and time fields using their wall-clock values.
+     *
+     * @param {String|Date} startDatetime
+     * @param {String|Date} endDatetime
+     */
+    function setDateTimes(startDatetime, endDatetime) {
+        App.Utils.UI.setNativeDateTimeValue($startDatetime, startDatetime);
+        App.Utils.UI.setNativeDateTimeValue($endDatetime, endDatetime);
+        lastStartDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+    }
+
+    /**
+     * Move the unavailability end by the same wall-clock delta when its start changes.
+     */
+    function updateEndDateTimeFromStart() {
+        const startDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+
+        if (!startDatetime) {
+            return;
+        }
+
+        const previousStartDatetime = lastStartDatetime;
+        lastStartDatetime = startDatetime;
+
+        const endDatetime = App.Utils.UI.getNativeDateTimeValue($endDatetime);
+
+        if (!previousStartDatetime || !endDatetime) {
+            return;
+        }
+
+        const difference = App.Utils.UI.getNativeDateTimeDifferenceInMinutes(previousStartDatetime, startDatetime);
+
+        if (difference) {
+            App.Utils.UI.setNativeDateTimeValue(
+                $endDatetime,
+                App.Utils.UI.addMinutesToNativeDateTimeValue(endDatetime, difference),
+            );
+        }
+    }
+
+    /**
      * Add the component event listeners.
      */
     function addEventListeners() {
+        $unavailabilitiesModal.on('show.bs.modal', () => {
+            lastStartDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+        });
+
+        $startDatetime.on('change', updateEndDateTimeFromStart);
+
         /**
          * Event: Provider "Change"
          */
@@ -70,22 +118,25 @@ App.Components.UnavailabilitiesModal = (function () {
                 return;
             }
 
-            const startDateTimeMoment = moment(App.Utils.UI.getDateTimePickerValue($startDatetime));
+            const startDateTimeValue = App.Utils.UI.getNativeDateTimeValue($startDatetime);
 
-            if (!startDateTimeMoment.isValid()) {
+            if (!startDateTimeValue) {
                 $startDatetime.addClass('is-invalid');
                 return;
             }
 
-            const endDateTimeMoment = moment(App.Utils.UI.getDateTimePickerValue($endDatetime));
+            const endDateTimeValue = App.Utils.UI.getNativeDateTimeValue($endDatetime);
 
-            if (!endDateTimeMoment.isValid()) {
+            if (!endDateTimeValue) {
                 $endDatetime.addClass('is-invalid');
 
                 return;
             }
 
-            if (startDateTimeMoment.isAfter(endDateTimeMoment)) {
+            const startDatetime = App.Utils.UI.nativeDateTimeToSql(startDateTimeValue);
+            const endDatetime = App.Utils.UI.nativeDateTimeToSql(endDateTimeValue);
+
+            if (startDatetime > endDatetime) {
                 // Start time is after end time - display message to user.
                 $unavailabilitiesModal
                     .find('.modal-message')
@@ -102,8 +153,8 @@ App.Components.UnavailabilitiesModal = (function () {
 
             // Unavailability period records go to the appointments table.
             const unavailability = {
-                start_datetime: startDateTimeMoment.format('YYYY-MM-DD HH:mm:ss'),
-                end_datetime: endDateTimeMoment.format('YYYY-MM-DD HH:mm:ss'),
+                start_datetime: startDatetime,
+                end_datetime: endDatetime,
                 notes: $unavailabilitiesModal.find('#unavailability-notes').val(),
                 id_users_provider: $selectProvider.val(),
             };
@@ -141,25 +192,22 @@ App.Components.UnavailabilitiesModal = (function () {
 
             // Set the default datetime values.
             const startMoment = moment();
+            let minutesToAdd = (15 - (startMoment.minutes() % 15)) % 15;
 
-            const currentMin = parseInt(startMoment.format('mm'));
-
-            if (currentMin > 0 && currentMin < 15) {
-                startMoment.set({minutes: 15});
-            } else if (currentMin > 15 && currentMin < 30) {
-                startMoment.set({minutes: 30});
-            } else if (currentMin > 30 && currentMin < 45) {
-                startMoment.set({minutes: 45});
-            } else {
-                startMoment.add(1, 'hour').set({minutes: 0});
+            if (startMoment.seconds() || startMoment.milliseconds()) {
+                minutesToAdd = minutesToAdd || 15;
             }
+
+            startMoment.add(minutesToAdd, 'minutes').seconds(0).milliseconds(0);
 
             if ($('.calendar-view').length === 0) {
                 $selectProvider.val($selectFilterItem.val()).closest('.form-group').hide();
             }
 
-            App.Utils.UI.setDateTimePickerValue($startDatetime, startMoment.toDate());
-            App.Utils.UI.setDateTimePickerValue($endDatetime, startMoment.add(1, 'hour').toDate());
+            const startDatetime = startMoment.format('YYYY-MM-DDTHH:mm');
+            const endDatetime = App.Utils.UI.addMinutesToNativeDateTimeValue(startDatetime, 60);
+
+            setDateTimes(startDatetime, endDatetime);
 
             $dialog.find('.modal-header h3').text(lang('new_unavailability_title'));
             $dialog.modal('show');
@@ -176,22 +224,10 @@ App.Components.UnavailabilitiesModal = (function () {
         $id.val('');
 
         // Set default time values
-        const start = App.Utils.Date.format(moment().toDate(), vars('date_format'), vars('time_format'), true);
+        const startDatetime = moment().format('YYYY-MM-DDTHH:mm');
+        const endDatetime = App.Utils.UI.addMinutesToNativeDateTimeValue(startDatetime, 60);
 
-        const end = App.Utils.Date.format(
-            moment().add(1, 'hour').toDate(),
-            vars('date_format'),
-            vars('time_format'),
-            true,
-        );
-
-        App.Utils.UI.initializeDateTimePicker($startDatetime);
-
-        $startDatetime.val(start);
-
-        App.Utils.UI.initializeDateTimePicker($endDatetime);
-
-        $endDatetime.val(end);
+        setDateTimes(startDatetime, endDatetime);
 
         // Clear the unavailability notes field.
         $notes.val('');
@@ -214,5 +250,6 @@ App.Components.UnavailabilitiesModal = (function () {
 
     return {
         resetModal,
+        setDateTimes,
     };
 })();

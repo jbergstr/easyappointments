@@ -19,6 +19,7 @@ developers to maintain and readjust their custom modifications on the main proje
 ### Changed
 
 - Appointment editing now uses native date/time inputs and preserves provider-local wall-clock times and duration when the start changes
+- Unavailability scheduling now uses native date/time inputs and preserves wall-clock duration when the start changes
 - Calendar service options are sorted by duration, toolbar controls stay compact, appointment notes are taller, and appointment location/timezone display controls are hidden
 - Public booking, confirmation, cancellation and booking-message pages now share a responsive gray-and-white branded theme
 - Public booking now uses Albert Sans and Quicksand typography, responsive four-column desktop time slots, and clearer service and booking summaries
