@@ -84,31 +84,31 @@ App.Components.WorkingPlanExceptionsModal = (function () {
     function validate() {
         $modal.find('.is-invalid').removeClass('is-invalid');
 
-        const startDate = App.Utils.UI.getDateTimePickerValue($startDate);
+        const startDate = $startDate.val();
 
         if (!startDate) {
             $startDate.addClass('is-invalid');
         }
 
-        const endDate = App.Utils.UI.getDateTimePickerValue($endDate);
+        const endDate = $endDate.val();
 
         if (!endDate) {
             $endDate.addClass('is-invalid');
         }
 
         // Validate that start date is before or equal to end date
-        if (startDate && endDate && moment(startDate).isAfter(moment(endDate))) {
+        if (startDate && endDate && startDate > endDate) {
             $endDate.addClass('is-invalid');
         }
 
         if (!$isNonWorkingDay.prop('checked')) {
-            const startTime = App.Utils.UI.getDateTimePickerValue($startTime);
+            const startTime = $startTime.val();
 
             if (!startTime) {
                 $startTime.addClass('is-invalid');
             }
 
-            const endTime = App.Utils.UI.getDateTimePickerValue($endTime);
+            const endTime = $endTime.val();
 
             if (!endTime) {
                 $endTime.addClass('is-invalid');
@@ -141,7 +141,7 @@ App.Components.WorkingPlanExceptionsModal = (function () {
             .each((index, tr) => {
                 const $tr = $(tr);
 
-                if ($tr.find('input:text').length) {
+                if ($tr.find('input[type="time"]').length) {
                     return true;
                 }
 
@@ -177,16 +177,16 @@ App.Components.WorkingPlanExceptionsModal = (function () {
             return;
         }
 
-        const startDate = moment(App.Utils.UI.getDateTimePickerValue($startDate)).format('YYYY-MM-DD');
-        const endDate = moment(App.Utils.UI.getDateTimePickerValue($endDate)).format('YYYY-MM-DD');
+        const startDate = $startDate.val();
+        const endDate = $endDate.val();
 
         const isNonWorkingDay = $isNonWorkingDay.prop('checked');
 
         const workingPlanException = {
             startDate: startDate,
             endDate: endDate,
-            startTime: isNonWorkingDay ? null : moment(App.Utils.UI.getDateTimePickerValue($startTime)).format('HH:mm'),
-            endTime: isNonWorkingDay ? null : moment(App.Utils.UI.getDateTimePickerValue($endTime)).format('HH:mm'),
+            startTime: isNonWorkingDay ? null : $startTime.val(),
+            endTime: isNonWorkingDay ? null : $endTime.val(),
             breaks: isNonWorkingDay ? [] : getBreaks(),
         };
 
@@ -207,11 +207,10 @@ App.Components.WorkingPlanExceptionsModal = (function () {
      * @param {jQuery} $target
      */
     function editableTimeCell($target) {
+        const timeFormat = vars('time_format') === 'regular' ? 'h:mm a' : 'HH:mm';
+
         $target.editable(
-            (value) => {
-                // Do not return the value because the user needs to press the "Save" button.
-                return value;
-            },
+            (value) => moment(value, 'HH:mm', true).format(timeFormat),
             {
                 event: 'edit',
                 height: '30px',
@@ -241,8 +240,8 @@ App.Components.WorkingPlanExceptionsModal = (function () {
     }
 
     function resetTimeSelection() {
-        App.Utils.UI.setDateTimePickerValue($startTime, moment('08:00', 'HH:mm').toDate());
-        App.Utils.UI.setDateTimePickerValue($endTime, moment('20:00', 'HH:mm').toDate());
+        $startTime.val('08:00');
+        $endTime.val('20:00');
     }
 
     /**
@@ -254,8 +253,9 @@ App.Components.WorkingPlanExceptionsModal = (function () {
         deferred = $.Deferred();
         editingExceptionId = null;
 
-        App.Utils.UI.setDateTimePickerValue($startDate, new Date());
-        App.Utils.UI.setDateTimePickerValue($endDate, new Date());
+        const today = moment().format('YYYY-MM-DD');
+        $startDate.val(today);
+        $endDate.val(today);
 
         resetTimeSelection();
 
@@ -281,12 +281,12 @@ App.Components.WorkingPlanExceptionsModal = (function () {
 
         const isNonWorkingDay = !workingPlanException.startTime;
 
-        App.Utils.UI.setDateTimePickerValue($startDate, moment(workingPlanException.startDate, 'YYYY-MM-DD').toDate());
-        App.Utils.UI.setDateTimePickerValue($endDate, moment(workingPlanException.endDate, 'YYYY-MM-DD').toDate());
+        $startDate.val(workingPlanException.startDate);
+        $endDate.val(workingPlanException.endDate);
 
         if (isNonWorkingDay === false) {
-            App.Utils.UI.setDateTimePickerValue($startTime, moment(workingPlanException.startTime, 'HH:mm').toDate());
-            App.Utils.UI.setDateTimePickerValue($endTime, moment(workingPlanException.endTime, 'HH:mm').toDate());
+            $startTime.val(workingPlanException.startTime);
+            $endTime.val(workingPlanException.endTime);
 
             if (!workingPlanException.breaks || !workingPlanException.breaks.length) {
                 $breaks.find('tbody').html(renderNoBreaksRow());
@@ -301,8 +301,7 @@ App.Components.WorkingPlanExceptionsModal = (function () {
                 $breaks.find('tbody .working-plan-exceptions-break-start, tbody .working-plan-exceptions-break-end'),
             );
         } else {
-            App.Utils.UI.setDateTimePickerValue($startTime, moment('08:00', 'HH:mm').toDate());
-            App.Utils.UI.setDateTimePickerValue($endTime, moment('20:00', 'HH:mm').toDate());
+            resetTimeSelection();
             $breaks.find('tbody').html(renderNoBreaksRow());
         }
 
@@ -416,11 +415,13 @@ App.Components.WorkingPlanExceptionsModal = (function () {
         // Make all cells in current row editable.
         let $tr = $(this).closest('tr');
         $tr.children().trigger('edit');
-        App.Utils.UI.initializeTimePicker(
-            $tr.find('.working-plan-exceptions-break-start input, .working-plan-exceptions-break-end input'),
-            {
-                static: false,
-                appendTo: document.body,
+        const timeFormat = vars('time_format') === 'regular' ? 'h:mm a' : 'HH:mm';
+        $tr.find('.working-plan-exceptions-break-start input, .working-plan-exceptions-break-end input').each(
+            (index, input) => {
+                const $input = $(input);
+                const nativeValue = moment($input.val(), timeFormat, true).format('HH:mm');
+
+                $input.attr({type: 'time', step: '60'}).val(nativeValue);
             },
         );
         $(this).closest('tr').find('.working-plan-exceptions-break-start').focus();
@@ -429,7 +430,7 @@ App.Components.WorkingPlanExceptionsModal = (function () {
         $tr = $(this).closest('tr');
         $tr.find('.working-plan-exceptions-edit-break, .working-plan-exceptions-delete-break').addClass('d-none');
         $tr.find('.working-plan-exceptions-save-break, .working-plan-exceptions-cancel-break').removeClass('d-none');
-        $tr.find('select,input:text').addClass('form-control form-control-sm');
+        $tr.find('select,input').addClass('form-control form-control-sm');
 
         $addBreak.prop('disabled', true);
     }
@@ -447,19 +448,30 @@ App.Components.WorkingPlanExceptionsModal = (function () {
     function onSaveBreakClick() {
         // Break's start time must always be prior to break's end.
         const $tr = $(this).closest('tr');
-        const start = moment(
-            $tr.find('.working-plan-exceptions-break-start input').val(),
-            vars('time_format') === 'regular' ? 'h:mm a' : 'HH:mm',
-        );
-        const end = moment(
-            $tr.find('.working-plan-exceptions-break-end input').val(),
-            vars('time_format') === 'regular' ? 'h:mm a' : 'HH:mm',
-        );
+        const $startTimeInput = $tr.find('.working-plan-exceptions-break-start input');
+        const $endTimeInput = $tr.find('.working-plan-exceptions-break-end input');
+        const startTime = $startTimeInput.val();
+        const endTime = $endTimeInput.val();
 
-        if (start > end) {
-            $tr.find('.working-plan-exceptions-break-end input').val(
-                start.add(1, 'hour').format(vars('time_format') === 'regular' ? 'h:mm a' : 'HH:mm'),
-            );
+        if (!startTime) {
+            $startTimeInput.addClass('is-invalid');
+            return;
+        }
+
+        if (!endTime) {
+            $endTimeInput.addClass('is-invalid');
+            return;
+        }
+
+        if (startTime > endTime) {
+            const [hours, minutes] = startTime.split(':').map(Number);
+            const endMinutes = (hours * 60 + minutes + 60) % 1440;
+            const adjustedEndTime = [
+                String(Math.floor(endMinutes / 60)).padStart(2, '0'),
+                String(endMinutes % 60).padStart(2, '0'),
+            ].join(':');
+
+            $endTimeInput.val(adjustedEndTime);
         }
 
         enableSubmit = true;
@@ -502,11 +514,6 @@ App.Components.WorkingPlanExceptionsModal = (function () {
      * Initialize the module.
      */
     function initialize() {
-        App.Utils.UI.initializeDatePicker($startDate);
-        App.Utils.UI.initializeDatePicker($endDate);
-        App.Utils.UI.initializeTimePicker($startTime);
-        App.Utils.UI.initializeTimePicker($endTime);
-
         $modal
             .on('hidden.bs.modal', onModalHidden)
             .on('click', '.working-plan-exceptions-add-break', onAddBreakClick)
