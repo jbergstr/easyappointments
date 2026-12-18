@@ -33,7 +33,7 @@
                                 <?= lang('start') ?>
                                 <span class="text-danger">*</span>
                             </label>
-                            <input id="unavailability-start" class="form-control">
+                            <input id="unavailability-start" type="datetime-local" step="60" required class="form-control">
                         </div>
 
                         <div class="mb-3">
@@ -41,7 +41,7 @@
                                 <?= lang('end') ?>
                                 <span class="text-danger">*</span>
                             </label>
-                            <input id="unavailability-end" class="form-control">
+                            <input id="unavailability-end" type="datetime-local" step="60" required class="form-control">
                         </div>
 
                         <div class="mb-3">

@@ -189,14 +189,7 @@ App.Utils.CalendarDefaultView = (function () {
         App.Components.UnavailabilitiesModal.resetModal();
         $unavailabilitiesModal.find('.modal-header h3').text(lang('edit_unavailability_title'));
 
-        App.Utils.UI.setDateTimePickerValue(
-            $unavailabilitiesModal.find('#unavailability-start'),
-            moment(unavailability.start_datetime).toDate(),
-        );
-        App.Utils.UI.setDateTimePickerValue(
-            $unavailabilitiesModal.find('#unavailability-end'),
-            moment(unavailability.end_datetime).toDate(),
-        );
+        App.Components.UnavailabilitiesModal.setDateTimes(unavailability.start_datetime, unavailability.end_datetime);
 
         $unavailabilitiesModal.find('#unavailability-id').val(unavailability.id);
         $unavailabilitiesModal.find('#unavailability-provider').val(unavailability.id_users_provider);
@@ -740,8 +733,7 @@ App.Utils.CalendarDefaultView = (function () {
                         $providerSelect.find('option:first').prop('selected', true);
                     }
                     $providerSelect.trigger('change');
-                    App.Utils.UI.setDateTimePickerValue($('#unavailability-start'), info.start);
-                    App.Utils.UI.setDateTimePickerValue($('#unavailability-end'), info.end);
+                    App.Components.UnavailabilitiesModal.setDateTimes(info.start, info.end);
                     messageModal.hide();
                 },
             },
