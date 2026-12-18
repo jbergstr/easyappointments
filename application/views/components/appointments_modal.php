@@ -174,12 +174,12 @@
                                 <div class="mb-3">
                                     <label for="start-datetime"
                                            class="form-label"><?= lang('start_date_time') ?></label>
-                                    <input id="start-datetime" class="required form-control">
+                                    <input id="start-datetime" type="datetime-local" step="60" class="required form-control">
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="end-datetime" class="form-label"><?= lang('end_date_time') ?></label>
-                                    <input id="end-datetime" class="required form-control">
+                                    <input id="end-datetime" type="datetime-local" step="60" class="required form-control">
                                 </div>
 
                                 <div class="mb-3 d-none">

@@ -54,6 +54,7 @@ App.Components.AppointmentsModal = (function () {
     const $customField5 = $('#custom-field-5');
 
     const moment = window.moment;
+    let lastStartDatetime = '';
 
     /**
      * Update the displayed timezone.
@@ -71,6 +72,47 @@ App.Components.AppointmentsModal = (function () {
     }
 
     /**
+     * Set the appointment's date and time fields using their wall-clock values.
+     *
+     * @param {String|Date} startDatetime
+     * @param {String|Date} endDatetime
+     */
+    function setDateTimes(startDatetime, endDatetime) {
+        App.Utils.UI.setNativeDateTimeValue($startDatetime, startDatetime);
+        App.Utils.UI.setNativeDateTimeValue($endDatetime, endDatetime);
+        lastStartDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+    }
+
+    /**
+     * Move the appointment end by the same wall-clock delta when the start changes.
+     */
+    function updateEndDateTimeFromStart() {
+        const startDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+
+        if (!startDatetime) {
+            return;
+        }
+
+        const previousStartDatetime = lastStartDatetime;
+        lastStartDatetime = startDatetime;
+
+        const endDatetime = App.Utils.UI.getNativeDateTimeValue($endDatetime);
+
+        if (!previousStartDatetime || !endDatetime) {
+            return;
+        }
+
+        const difference = App.Utils.UI.getNativeDateTimeDifferenceInMinutes(previousStartDatetime, startDatetime);
+
+        if (difference) {
+            App.Utils.UI.setNativeDateTimeValue(
+                $endDatetime,
+                App.Utils.UI.addMinutesToNativeDateTimeValue(endDatetime, difference),
+            );
+        }
+    }
+
+    /**
      * Add the component event listeners.
      */
     function addEventListeners() {
@@ -82,6 +124,12 @@ App.Components.AppointmentsModal = (function () {
         $appointmentsModal.on('input change', '.is-invalid', (event) => {
             $(event.target).removeClass('is-invalid');
         });
+
+        $appointmentsModal.on('show.bs.modal', () => {
+            lastStartDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+        });
+
+        $startDatetime.on('change', updateEndDateTimeFromStart);
 
         /**
          * Event: Manage Appointments Dialog Save Button "Click"
@@ -97,11 +145,10 @@ App.Components.AppointmentsModal = (function () {
             // ID must exist on the object in order for the model to update the record and not to perform
             // an insert operation.
 
-            const startDateTimeObject = App.Utils.UI.getDateTimePickerValue($startDatetime);
-            const startDatetime = moment(startDateTimeObject).format('YYYY-MM-DD HH:mm:ss');
-
-            const endDateTimeObject = App.Utils.UI.getDateTimePickerValue($endDatetime);
-            const endDatetime = moment(endDateTimeObject).format('YYYY-MM-DD HH:mm:ss');
+            const startDatetime = App.Utils.UI.nativeDateTimeToSql(
+                App.Utils.UI.getNativeDateTimeValue($startDatetime),
+            );
+            const endDatetime = App.Utils.UI.nativeDateTimeToSql(App.Utils.UI.getNativeDateTimeValue($endDatetime));
 
             const appointment = {
                 id_services: $selectService.val(),
@@ -285,7 +332,7 @@ App.Components.AppointmentsModal = (function () {
                 (availableService) => Number(availableService.id) === Number(serviceId),
             );
 
-            const duration = service ? service.duration : 60;
+            const duration = service ? Number(service.duration) : 60;
 
             const startMoment = moment();
 
@@ -301,8 +348,8 @@ App.Components.AppointmentsModal = (function () {
                 startMoment.add(1, 'hour').set({minutes: 0});
             }
 
-            App.Utils.UI.setDateTimePickerValue($startDatetime, startMoment.toDate());
-            App.Utils.UI.setDateTimePickerValue($endDatetime, startMoment.add(duration, 'minutes').toDate());
+            const startDatetime = startMoment.format('YYYY-MM-DDTHH:mm');
+            setDateTimes(startDatetime, App.Utils.UI.addMinutesToNativeDateTimeValue(startDatetime, duration));
 
             // Display modal form.
             $appointmentsModal.find('.modal-header h3').text(lang('new_appointment_title'));
@@ -461,11 +508,16 @@ App.Components.AppointmentsModal = (function () {
                 App.Components.ColorSelection.setColor($appointmentColor, service.color);
             }
 
-            const duration = service ? service.duration : 60;
+            const duration = service ? Number(service.duration) : 60;
 
-            const startDateTimeObject = App.Utils.UI.getDateTimePickerValue($startDatetime);
-            const endDateTimeObject = new Date(startDateTimeObject.getTime() + duration * 60000);
-            App.Utils.UI.setDateTimePickerValue($endDatetime, endDateTimeObject);
+            const startDatetime = App.Utils.UI.getNativeDateTimeValue($startDatetime);
+
+            if (startDatetime) {
+                App.Utils.UI.setNativeDateTimeValue(
+                    $endDatetime,
+                    App.Utils.UI.addMinutesToNativeDateTimeValue(startDatetime, duration),
+                );
+            }
 
             // Update the providers select box.
 
@@ -577,32 +629,16 @@ App.Components.AppointmentsModal = (function () {
         // Get the selected service duration. It will be needed in order to calculate the appointment end datetime.
         const serviceId = $selectService.val();
 
-        const service = vars('available_services').forEach((service) => Number(service.id) === Number(serviceId));
+        const service = vars('available_services').find(
+            (availableService) => Number(availableService.id) === Number(serviceId),
+        );
 
-        const duration = service ? service.duration : 0;
+        const duration = service ? Number(service.duration) : 0;
 
-        const startDatetime = new Date();
-        const endDatetime = moment().add(duration, 'minutes').toDate();
+        const startDatetime = moment().format('YYYY-MM-DDTHH:mm');
+        const endDatetime = App.Utils.UI.addMinutesToNativeDateTimeValue(startDatetime, duration);
 
-        App.Utils.UI.initializeDateTimePicker($startDatetime, {
-            onClose: () => {
-                const serviceId = $selectService.val();
-
-                // Automatically update the #end-datetime DateTimePicker based on service duration.
-                const service = vars('available_services').find(
-                    (availableService) => Number(availableService.id) === Number(serviceId),
-                );
-
-                const startDateTimeObject = App.Utils.UI.getDateTimePickerValue($startDatetime);
-                const endDateTimeObject = new Date(startDateTimeObject.getTime() + service.duration * 60000);
-                App.Utils.UI.setDateTimePickerValue($endDatetime, endDateTimeObject);
-            },
-        });
-
-        App.Utils.UI.setDateTimePickerValue($startDatetime, startDatetime);
-
-        App.Utils.UI.initializeDateTimePicker($endDatetime);
-        App.Utils.UI.setDateTimePickerValue($endDatetime, endDatetime);
+        setDateTimes(startDatetime, endDatetime);
         $appointmentsModal.find('.modal-message').removeClass('alert-danger').text('').addClass('d-none');
     }
 
@@ -652,10 +688,12 @@ App.Components.AppointmentsModal = (function () {
             }
 
             // Check appointment start and end time.
-            const startDateTimeObject = App.Utils.UI.getDateTimePickerValue($startDatetime);
-            const endDateTimeObject = App.Utils.UI.getDateTimePickerValue($endDatetime);
+            const startDatetime = App.Utils.UI.nativeDateTimeToSql(
+                App.Utils.UI.getNativeDateTimeValue($startDatetime),
+            );
+            const endDatetime = App.Utils.UI.nativeDateTimeToSql(App.Utils.UI.getNativeDateTimeValue($endDatetime));
 
-            if (startDateTimeObject > endDateTimeObject) {
+            if (startDatetime > endDatetime) {
                 $startDatetime.addClass('is-invalid');
                 $endDatetime.addClass('is-invalid');
                 throw new Error(lang('start_date_before_end_error'));
@@ -687,6 +725,7 @@ App.Components.AppointmentsModal = (function () {
 
     return {
         resetModal,
+        setDateTimes,
         validateAppointmentForm,
     };
 })();
