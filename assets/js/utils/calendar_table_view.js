@@ -185,14 +185,7 @@ App.Utils.CalendarTableView = (function () {
         $appointmentsModal.find('#appointment-id').val(appointment.id);
         $appointmentsModal.find('#select-service').val(appointment.id_services).trigger('change');
         $appointmentsModal.find('#select-provider').val(appointment.id_users_provider);
-        App.Utils.UI.setDateTimePickerValue(
-            $appointmentsModal.find('#start-datetime'),
-            moment(appointment.start_datetime).toDate(),
-        );
-        App.Utils.UI.setDateTimePickerValue(
-            $appointmentsModal.find('#end-datetime'),
-            moment(appointment.end_datetime).toDate(),
-        );
+        App.Components.AppointmentsModal.setDateTimes(appointment.start_datetime, appointment.end_datetime);
 
         // Customer fields
 
@@ -819,9 +812,8 @@ App.Utils.CalendarTableView = (function () {
 
                     // Preselect time
 
-                    App.Utils.UI.setDateTimePickerValue($('#start-datetime'), info.start);
-                    App.Utils.UI.setDateTimePickerValue(
-                        $('#end-datetime'),
+                    App.Components.AppointmentsModal.setDateTimes(
+                        info.start,
                         App.Pages.Calendar.getSelectionEndDate(info),
                     );
                     messageModal.hide();
