@@ -8,6 +8,7 @@
             <div class="calendar-filter-items">
                 <select id="select-filter-item"
                         class="form-select col mb-2 mb-lg-0"
+                        style="max-width: 200px;"
                         data-tippy-content="<?= lang('select_filter_item_hint') ?>"
                         aria-label="Filter">
                     <!-- JS -->
@@ -19,20 +20,20 @@
             <?php if (vars('calendar_view') === CALENDAR_VIEW_DEFAULT): ?>
                 <button
                     id="enable-sync"
-                    class="btn btn-light"
+                    class="btn btn-light w-auto"
                     data-tippy-content="<?= lang('enable_appointment_sync_hint') ?>"
                     hidden>
                     <i class="fas fa-rotate me-2"></i>
                     <?= lang('enable_sync') ?>
                 </button>
 
-                <div class="btn-group" id="sync-button-group" hidden>
-                    <button type="button" class="btn btn-light" id="trigger-sync"
+                <div class="btn-group w-auto" id="sync-button-group" hidden>
+                    <button type="button" class="btn btn-light w-auto" id="trigger-sync"
                             data-tippy-content="<?= lang('trigger_sync_hint') ?>">
                         <i class="fas fa-rotate me-2"></i>
                         <?= lang('synchronize') ?>
                     </button>
-                    <button type="button" class="btn btn-light dropdown-toggle dropdown-toggle-split"
+                    <button type="button" class="btn btn-light w-auto dropdown-toggle dropdown-toggle-split"
                             data-bs-toggle="dropdown" aria-expanded="false">
                         <span class="visually-hidden">
                             Toggle Dropdown
@@ -49,8 +50,8 @@
             <?php endif; ?>
 
             <?php if (can('add', PRIV_APPOINTMENTS)): ?>
-                <div class="dropdown d-inline-block">
-                    <button class="btn btn-light" type="button" data-bs-toggle="dropdown">
+                <div class="dropdown d-inline-block w-auto">
+                    <button class="btn btn-light w-auto" type="button" data-bs-toggle="dropdown">
                         <i class="fas fa-plus-square"></i>
                     </button>
                     <ul class="dropdown-menu">
@@ -76,20 +77,20 @@
                 </div>
             <?php endif; ?>
 
-            <button id="reload-appointments" class="btn btn-light"
+            <button id="reload-appointments" class="btn btn-light w-auto"
                     data-tippy-content="<?= lang('reload_appointments_hint') ?>">
                 <i class="fas fa-sync-alt"></i>
             </button>
 
             <?php if (vars('calendar_view') === CALENDAR_VIEW_DEFAULT): ?>
-                <a class="btn btn-light mb-0" href="<?= site_url('calendar?view=table') ?>"
+                <a class="btn btn-light mb-0 w-auto" href="<?= site_url('calendar?view=table') ?>"
                    data-tippy-content="<?= lang('table') ?>">
                     <i class="fas fa-table"></i>
                 </a>
             <?php endif; ?>
 
             <?php if (vars('calendar_view') === CALENDAR_VIEW_TABLE): ?>
-                <a class="btn btn-light mb-0" href="<?= site_url('calendar?view=default') ?>"
+                <a class="btn btn-light mb-0 w-auto" href="<?= site_url('calendar?view=default') ?>"
                    data-tippy-content="<?= lang('default') ?>">
                     <i class="fas fa-calendar-alt"></i>
                 </a>

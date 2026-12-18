@@ -1286,11 +1286,15 @@ App.Utils.CalendarDefaultView = (function () {
             }).appendTo($selectFilterItem);
         }
 
-        if (vars('available_services').length > 0) {
+        const services = [...vars('available_services')].sort(
+            (first, second) => Number(first.duration) - Number(second.duration) || Number(first.id) - Number(second.id),
+        );
+
+        if (services.length > 0) {
             $('<optgroup/>', {
                 label: lang('services'),
                 type: 'services-group',
-                html: vars('available_services').map((service) =>
+                html: services.map((service) =>
                     $('<option/>', {
                         value: service.id,
                         type: FILTER_TYPE_SERVICE,
