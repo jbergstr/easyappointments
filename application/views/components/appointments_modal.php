@@ -44,6 +44,20 @@
                                         // Group services by category, only if there is at least one service
                                         // with a parent category.
                                         $has_category = false;
+                                        $sort_services = static function (array &$services): void {
+                                            usort(
+                                                $services,
+                                                static function (array $first, array $second): int {
+                                                    $duration_comparison =
+                                                        (float) ($first['duration'] ?? 0) <=>
+                                                        (float) ($second['duration'] ?? 0);
+
+                                                    return $duration_comparison !== 0
+                                                        ? $duration_comparison
+                                                        : (int) $first['id'] <=> (int) $second['id'];
+                                                },
+                                            );
+                                        };
 
                                         foreach ($available_services as $service) {
                                             if (!empty($service['service_category_id'])) {
@@ -75,6 +89,11 @@
                                                 }
                                             }
 
+                                            foreach ($grouped_services as &$group) {
+                                                $sort_services($group);
+                                            }
+                                            unset($group);
+
                                             foreach ($grouped_services as $key => $group) {
                                                 $group_label =
                                                     $key !== 'uncategorized'
@@ -96,7 +115,10 @@
                                                 }
                                             }
                                         } else {
-                                            foreach ($available_services as $service) {
+                                            $sorted_services = $available_services;
+                                            $sort_services($sorted_services);
+
+                                            foreach ($sorted_services as $service) {
                                                 echo '<option value="' .
                                                     $service['id'] .
                                                     '">' .
@@ -120,7 +142,7 @@
                                     <?php component('color_selection', ['attributes' => 'id="appointment-color"']); ?>
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="mb-3 d-none">
                                     <label for="appointment-location" class="form-label">
                                         <?= lang('location') ?>
                                     </label>
@@ -160,7 +182,7 @@
                                     <input id="end-datetime" class="required form-control">
                                 </div>
 
-                                <div class="mb-3">
+                                <div class="mb-3 d-none">
                                     <label class="form-label">
                                         <?= lang('timezone') ?>
                                     </label>
@@ -195,7 +217,7 @@
                                     </label>
                                     <textarea id="appointment-notes" class="<?= $require_notes
                                         ? 'required'
-                                        : '' ?> form-control" rows="3"></textarea>
+                                        : '' ?> form-control" rows="3" style="height: 92px;"></textarea>
                                 </div>
 
                             </div>

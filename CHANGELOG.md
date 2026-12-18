@@ -18,6 +18,7 @@ developers to maintain and readjust their custom modifications on the main proje
 
 ### Changed
 
+- Calendar service options are sorted by duration, toolbar controls stay compact, appointment notes are taller, and appointment location/timezone display controls are hidden
 - Public booking, confirmation, cancellation and booking-message pages now share a responsive gray-and-white branded theme
 - Public booking now uses Albert Sans and Quicksand typography, responsive four-column desktop time slots, and clearer service and booking summaries
 - Public bookings use hidden UTC timezone selection and automatically select a sole eligible provider; summaries stay synchronized, submission occurs from customer details, and rescheduling starts with edit/cancel controls without a personal-data deletion option
