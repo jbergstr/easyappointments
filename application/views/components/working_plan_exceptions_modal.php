@@ -12,7 +12,12 @@
                             <label class="form-label" for="working-plan-exceptions-start-date"><?= lang(
                                 'start_date',
                             ) ?></label>
-                            <input class="form-control" id="working-plan-exceptions-start-date">
+                            <input
+                                class="form-control"
+                                id="working-plan-exceptions-start-date"
+                                type="date"
+                                required
+                            >
                         </div>
                     </div>
                     <div class="col-sm-6">
@@ -20,7 +25,12 @@
                             <label class="form-label" for="working-plan-exceptions-end-date"><?= lang(
                                 'end_date',
                             ) ?></label>
-                            <input class="form-control" id="working-plan-exceptions-end-date">
+                            <input
+                                class="form-control"
+                                id="working-plan-exceptions-end-date"
+                                type="date"
+                                required
+                            >
                         </div>
                     </div>
                 </div>
@@ -38,14 +48,26 @@
                             <label class="form-label" for="working-plan-exceptions-start-time"><?= lang(
                                 'start',
                             ) ?></label>
-                            <input class="form-control" id="working-plan-exceptions-start-time">
+                            <input
+                                class="form-control"
+                                id="working-plan-exceptions-start-time"
+                                type="time"
+                                step="60"
+                                required
+                            >
                         </div>
                     </div>
 
                     <div class="col-sm-6">
                         <div class="mb-3">
                             <label class="form-label" for="working-plan-exceptions-end-time"><?= lang('end') ?></label>
-                            <input class="form-control" id="working-plan-exceptions-end-time">
+                            <input
+                                class="form-control"
+                                id="working-plan-exceptions-end-time"
+                                type="time"
+                                step="60"
+                                required
+                            >
                         </div>
                     </div>
                 </div>

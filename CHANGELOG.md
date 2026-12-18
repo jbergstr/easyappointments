@@ -19,6 +19,7 @@ developers to maintain and readjust their custom modifications on the main proje
 ### Changed
 
 - Appointment editing now uses native date/time inputs and preserves provider-local wall-clock times and duration when the start changes
+- Working-plan exceptions now use native date/time controls while retaining date ranges, breaks, and full-day behavior
 - Unavailability scheduling now uses native date/time inputs and preserves wall-clock duration when the start changes
 - Calendar service options are sorted by duration, toolbar controls stay compact, appointment notes are taller, and appointment location/timezone display controls are hidden
 - Public booking, confirmation, cancellation and booking-message pages now share a responsive gray-and-white branded theme
