@@ -8,6 +8,13 @@
 
 <?php end_section('meta'); ?>
 
+<?php section('styles'); ?>
+
+<link rel="stylesheet" type="text/css" href="<?= asset_url('assets/css/frontend.css') ?>">
+<link rel="stylesheet" type="text/css" href="<?= asset_url('assets/css/frontend_2024.css') ?>">
+
+<?php end_section('styles'); ?>
+
 <?php section('content'); ?>
 
 <div class="d-flex align-items-center justify-content-center min-vh-100-">

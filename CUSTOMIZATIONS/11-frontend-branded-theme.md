@@ -6,8 +6,7 @@ Port the additional source `assets/css/frontend_2024.css` appearance to the curr
 
 ## Target files
 
-- A target-convention SCSS source adjacent to `assets/css/frontend.scss` (for example `assets/css/frontend_2024.scss`)
-- Its generated, committed CSS output
+- `assets/css/frontend_2024.css` as a readable, non-minified stylesheet
 - `application/views/layouts/booking_layout.php` and page-specific style slots for booking confirmation/message pages
 - The source branded assets, including `logo_gray_cropped.png` and related logo/favicon images
 
@@ -18,7 +17,7 @@ Port the additional source `assets/css/frontend_2024.css` appearance to the curr
 3. Hide the target wizard step indicators where the source theme does so; keep step navigation and accessible progress information available to assistive technology.
 4. Load this theme after the base frontend stylesheet so its intended overrides take effect. Apply page-specific rules to the booking confirmation/message views instead of globally changing unrelated pages that share `message_layout.php`.
 5. Reuse the intended source brand assets if they are available; do not reference missing paths or create placeholder logos.
-6. Use the target SCSS and CSS build pipeline and commit generated output. Keep the target's dynamic company color/style and all existing booking validation states functional.
+6. Keep the theme CSS-only; do not add SCSS, run a stylesheet build, or edit minified assets. Keep the target's dynamic company color/style and all existing booking validation states functional.
 
 ## Acceptance criteria
 
